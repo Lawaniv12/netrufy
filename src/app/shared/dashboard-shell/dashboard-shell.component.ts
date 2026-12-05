@@ -16,10 +16,10 @@ export interface DashboardNavItem {
   imports: [CommonModule, RouterLink, NgTemplateOutlet],
   template: `
     <div class="dashboard-shell min-h-[calc(100vh-var(--topbar-height))] bg-[#f5f6f0] text-slate-900">
-      <aside class="fixed bottom-0 left-0 top-[var(--topbar-height)] z-10 hidden w-64 border-r border-slate-200 bg-[#fffefa] lg:flex lg:flex-col">
-        <div class="border-b border-slate-200 px-5 py-5">
-          <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Workspace</p>
-          <p class="mt-1 text-sm font-semibold text-slate-800">{{ communityName }}</p>
+      <aside class="fixed bottom-0 left-0 top-[var(--topbar-height)] z-10 hidden w-64 border-r border-[#163d31]/40 bg-gradient-to-b from-[#173f33] via-[#205847] to-[#12332b] lg:flex lg:flex-col shadow-[12px_0_32px_rgba(15,50,40,0.08)]">
+        <div class="border-b border-white/10 px-5 py-5">
+          <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-200/70">Workspace</p>
+          <p class="mt-1 text-sm font-semibold text-white">{{ communityName }}</p>
         </div>
 
         <nav aria-label="Workspace navigation" class="flex-1 space-y-1 px-3 py-4">
@@ -27,21 +27,21 @@ export interface DashboardNavItem {
             <a
               [routerLink]="item.route"
               [fragment]="item.fragment"
-              [class]="isActive(item) ? 'bg-[#eaf1e9] text-[#1d4935] before:bg-[#275b43]' : 'text-slate-600 before:bg-transparent hover:bg-slate-50 hover:text-slate-900'"
+              [class]="isActive(item) ? 'bg-white text-[#174533] shadow-[0_8px_20px_rgba(7,36,27,0.18)] before:bg-[#d9b86c]' : 'text-emerald-50/75 before:bg-transparent hover:bg-white/10 hover:text-white'"
               class="relative flex min-h-10 items-center justify-between rounded-md px-3 pl-4 text-[13px] font-semibold transition-colors before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full"
             >
               <span>{{ item.label }}</span>
               @if (item.badge) {
-                <span class="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">{{ item.badge }}</span>
+                <span [class]="isActive(item) ? 'bg-[#edf4ef] text-[#275b43] ring-[#275b43]/10' : 'bg-white/10 text-emerald-50 ring-white/10'" class="rounded-full px-2 py-0.5 text-[10px] font-bold ring-1">{{ item.badge }}</span>
               }
             </a>
           }
         </nav>
 
-        <div class="border-t border-slate-200 p-4">
-          <div class="rounded-md border border-slate-200 bg-[#f7f8f4] p-3">
-            <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Community</p>
-            <p class="mt-1 truncate text-sm font-semibold text-slate-800">{{ communityName }}</p>
+        <div class="border-t border-white/10 p-4">
+          <div class="rounded-md border border-white/10 bg-black/10 p-3 backdrop-blur-sm">
+            <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-200/60">Community</p>
+            <p class="mt-1 truncate text-sm font-semibold text-white/90">{{ communityName }}</p>
           </div>
         </div>
       </aside>
@@ -81,7 +81,7 @@ export interface DashboardNavItem {
             <a
               [routerLink]="item.route"
               [fragment]="item.fragment"
-              [class]="isActive(item) ? 'bg-[#eaf1e9] text-[#1d4935]' : 'text-slate-600'"
+              [class]="isActive(item) ? 'bg-[#eaf1e9] text-[#1d4935] before:bg-[#275b43]' : 'text-slate-600 before:bg-transparent hover:bg-slate-50 hover:text-slate-900'"
               class="shrink-0 rounded-md px-3 py-2 text-xs font-semibold"
             >{{ item.label }}</a>
           }
