@@ -1,6 +1,7 @@
 ﻿import { CommonModule, NgTemplateOutlet } from '@angular/common';
-import { Component, inject, Input, TemplateRef } from '@angular/core';
+import { Component, inject, Input, signal, TemplateRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { SupabaseService } from '../../core/services/supabase.service';
 
 export interface DashboardNavItem {
   label: string;
@@ -8,6 +9,7 @@ export interface DashboardNavItem {
   fragment?: string;
   active?: boolean;
   badge?: string;
+  divider?: boolean;
 }
 
 @Component({
@@ -15,47 +17,65 @@ export interface DashboardNavItem {
   standalone: true,
   imports: [CommonModule, RouterLink, NgTemplateOutlet],
   template: `
-    <div class="dashboard-shell min-h-[calc(100vh-var(--topbar-height))] bg-[#f5f6f0] text-slate-900">
-      <aside class="fixed bottom-0 left-0 top-[var(--topbar-height)] z-10 hidden w-64 border-r border-[#163d31]/40 bg-gradient-to-b from-[#173f33] via-[#205847] to-[#12332b] lg:flex lg:flex-col shadow-[12px_0_32px_rgba(15,50,40,0.08)]">
-        <div class="border-b border-white/10 px-5 py-5">
-          <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-200/70">Workspace</p>
-          <p class="mt-1 text-sm font-semibold text-white">{{ communityName }}</p>
+    <div class="dashboard-shell min-h-[calc(100vh-var(--topbar-height))] bg-netrust-paper text-netrust-ink">
+      <aside [ngClass]="sidebarCollapsed() ? 'lg:w-16' : 'lg:w-64'" class="fixed bottom-0 left-0 top-[var(--topbar-height)] z-10 hidden border-r border-netrust-line bg-white transition-[width] duration-200 lg:flex lg:flex-col">
+        <div class="border-b border-netrust-line px-5 py-5" [class.!px-3]="sidebarCollapsed()">
+          @if (!sidebarCollapsed()) {
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-netrust-muted">Workspace</p>
+            <p class="mt-1 truncate text-sm font-semibold text-netrust-ink">{{ communityName }}</p>
+          } @else {
+            <p class="text-center text-sm font-extrabold text-netrust-green" [title]="communityName">{{ communityName.charAt(0) }}</p>
+          }
         </div>
 
-        <nav aria-label="Workspace navigation" class="flex-1 space-y-1 px-3 py-4">
-          @for (item of navItems; track item.label) {
+        <nav aria-label="Workspace navigation" class="flex-1 space-y-1 overflow-y-auto px-3 py-4" [class.!px-2]="sidebarCollapsed()">
+          @for (item of workspaceNavItems; track item.label) {
+            @if (item.divider) {
+              @if (!sidebarCollapsed()) {
+                <p class="mb-1 mt-5 border-t border-netrust-line px-3 pt-4 text-[10px] font-extrabold uppercase tracking-[0.14em] text-netrust-muted">{{ item.label }}</p>
+              } @else {
+                <div class="my-3 border-t border-netrust-line" aria-hidden="true"></div>
+              }
+            } @else {
             <a
               [routerLink]="item.route"
               [fragment]="item.fragment"
-              [class]="isActive(item) ? 'bg-white text-[#174533] shadow-[0_8px_20px_rgba(7,36,27,0.18)] before:bg-[#d9b86c]' : 'text-emerald-50/75 before:bg-transparent hover:bg-white/10 hover:text-white'"
-              class="relative flex min-h-10 items-center justify-between rounded-md px-3 pl-4 text-[13px] font-semibold transition-colors before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full"
+              [attr.title]="sidebarCollapsed() ? item.label : null"
+              [attr.aria-label]="item.label"
+              [class]="isActive(item) ? 'bg-netrust-paper text-netrust-green before:bg-netrust-green' : 'text-slate-600 before:bg-transparent hover:bg-slate-50 hover:text-slate-900'"
+              [ngClass]="sidebarCollapsed() ? 'justify-center px-0' : 'justify-between px-3 pl-4'"
+              class="relative flex min-h-10 items-center rounded-lg text-[13px] font-semibold transition-colors before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full"
             >
-              <span>{{ item.label }}</span>
-              @if (item.badge) {
-                <span [class]="isActive(item) ? 'bg-[#edf4ef] text-[#275b43] ring-[#275b43]/10' : 'bg-white/10 text-emerald-50 ring-white/10'" class="rounded-full px-2 py-0.5 text-[10px] font-bold ring-1">{{ item.badge }}</span>
+              @if (sidebarCollapsed()) {
+                <span aria-hidden="true" class="text-xs font-extrabold">{{ item.label.slice(0, 1) }}</span>
+              } @else {
+                <span>{{ item.label }}</span>
+                @if (item.badge) {
+                  <span class="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">{{ item.badge }}</span>
+                }
               }
             </a>
+            }
           }
         </nav>
 
-        <div class="border-t border-white/10 p-4">
-          <div class="rounded-md border border-white/10 bg-black/10 p-3 backdrop-blur-sm">
-            <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-200/60">Community</p>
-            <p class="mt-1 truncate text-sm font-semibold text-white/90">{{ communityName }}</p>
-          </div>
-        </div>
       </aside>
 
-      <div class="lg:pl-64">
-        <header class="sticky top-[var(--topbar-height)] z-20 border-b border-slate-200 bg-[#fffefa]/95 backdrop-blur-xl">
+      <div [ngClass]="sidebarCollapsed() ? 'lg:pl-16' : 'lg:pl-64'">
+        <header class="sticky top-[var(--topbar-height)] z-20 border-b border-netrust-line bg-white/90 backdrop-blur-xl">
           <div class="mx-auto max-w-[1600px] px-5 sm:px-7 lg:px-9">
             <div class="flex min-h-[104px] items-center justify-between gap-4 py-4">
-              <div>
-                <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#275b43]">{{ badge }}</p>
-                <h1 class="mt-1 text-[26px] font-semibold tracking-tight text-slate-900 sm:text-[30px]">{{ title }}</h1>
-                @if (subtitle) {
-                  <p class="mt-1 text-sm text-slate-500">{{ subtitle }}</p>
-                }
+              <div class="flex min-w-0 items-center gap-4">
+                <button type="button" class="dashboard-nav-toggle hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-netrust-line bg-white text-netrust-ink shadow-none lg:flex" [attr.aria-expanded]="!sidebarCollapsed()" [attr.aria-label]="sidebarCollapsed() ? 'Expand workspace navigation' : 'Collapse workspace navigation'" [title]="sidebarCollapsed() ? 'Expand navigation' : 'Collapse navigation'" (click)="toggleSidebar()">
+                  <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div class="min-w-0">
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-netrust-green">{{ badge }}</p>
+                  <h1 class="mt-1 truncate text-[26px] font-semibold tracking-tight text-netrust-ink sm:text-[30px]">{{ title }}</h1>
+                  @if (subtitle) {
+                    <p class="mt-1 text-sm text-netrust-muted">{{ subtitle }}</p>
+                  }
+                </div>
               </div>
 
               <div class="flex items-center gap-3">
@@ -64,11 +84,11 @@ export interface DashboardNavItem {
                     <ng-container [ngTemplateOutlet]="actions"></ng-container>
                   </div>
                 }
-                <div class="flex items-center gap-2.5 rounded-md border border-slate-200 bg-white px-3 py-2">
-                  <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[#eaf1e9] text-xs font-bold text-[#275b43]">{{ userInitials }}</div>
+                <div class="flex items-center gap-2.5 rounded-lg border border-netrust-line bg-white px-3 py-2">
+                  <div class="flex h-8 w-8 items-center justify-center rounded-full bg-netrust-paper text-xs font-bold text-netrust-green">{{ userInitials || initials(userName || supabase.profile()?.full_name || 'Member') }}</div>
                   <div class="hidden text-left sm:block">
-                    <p class="text-xs font-semibold text-slate-700">{{ userName }}</p>
-                    <p class="text-[10px] uppercase tracking-[0.12em] text-slate-500">{{ userRole }}</p>
+                    <p class="text-xs font-semibold text-slate-700">{{ userName || supabase.profile()?.full_name || 'Member' }}</p>
+                    <p class="text-[10px] uppercase tracking-[0.12em] text-slate-500">{{ userRole || supabase.profile()?.role || 'Member' }}</p>
                   </div>
                 </div>
               </div>
@@ -76,16 +96,20 @@ export interface DashboardNavItem {
           </div>
         </header>
 
-        <nav aria-label="Workspace sections" class="flex gap-1 overflow-x-auto border-b border-slate-200 bg-[#fffefa] px-4 py-2 lg:hidden">
-          @for (item of navItems; track item.label) {
-            <a
-              [routerLink]="item.route"
-              [fragment]="item.fragment"
-              [class]="isActive(item) ? 'bg-[#eaf1e9] text-[#1d4935] before:bg-[#275b43]' : 'text-slate-600 before:bg-transparent hover:bg-slate-50 hover:text-slate-900'"
-              class="shrink-0 rounded-md px-3 py-2 text-xs font-semibold"
-            >{{ item.label }}</a>
-          }
-        </nav>
+        @if (workspaceNavItems.length) {
+          <nav aria-label="Workspace navigation" class="flex gap-1.5 overflow-x-auto border-b border-netrust-line bg-white px-4 py-2 lg:hidden">
+            @for (item of workspaceNavItems; track item.label) {
+              @if (!item.divider) {
+                <a
+                  [routerLink]="item.route"
+                  [fragment]="item.fragment"
+                  [class]="isActive(item) ? 'bg-netrust-paper text-netrust-green' : 'text-slate-600'"
+                  class="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold"
+                >{{ item.label }}</a>
+              }
+            }
+          </nav>
+        }
 
         <main class="mx-auto max-w-[1600px] px-5 py-6 sm:px-7 lg:px-9 lg:py-7">
           <ng-content></ng-content>
@@ -96,19 +120,51 @@ export interface DashboardNavItem {
 })
 export class DashboardShellComponent {
   private readonly router = inject(Router);
+  readonly supabase = inject(SupabaseService);
+  readonly sidebarCollapsed = signal(false);
   @Input() title = 'Dashboard';
   @Input() subtitle = '';
   @Input() badge = 'Overview';
   @Input() communityName = 'Community';
-  @Input() userName = 'Member';
-  @Input() userRole = 'Member';
-  @Input() userInitials = 'M';
+  @Input() userName = '';
+  @Input() userRole = '';
+  @Input() userInitials = '';
   @Input() navItems: DashboardNavItem[] = [];
   @Input() actions: TemplateRef<unknown> | null = null;
 
+  get workspaceNavItems(): DashboardNavItem[] {
+    const role = this.supabase.profile()?.role;
+    const items: DashboardNavItem[] = [
+      { label: 'Directory', route: '/directory' },
+    ];
+    if (role === 'member' || role === 'community_admin') {
+      items.push({ label: 'Messages', route: '/messages' });
+    }
+    items.push(
+      { label: 'My profile', route: '/profile' },
+      { label: 'Trust', route: '/trust' },
+    );
+    if (this.supabase.canAccessUnitAdmin()) items.push({ label: 'Unit admin', route: '/unit-admin' });
+    if (role === 'community_admin' || role === 'platform_admin') items.push({ label: 'Admin', route: '/admin' });
+    if (this.navItems.length) items.push({ label: 'Page sections', route: '', divider: true }, ...this.navItems);
+    return items;
+  }
+
+  toggleSidebar() {
+    this.sidebarCollapsed.update((collapsed) => !collapsed);
+  }
+
+  initials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toUpperCase();
+  }
+
   isActive(item: DashboardNavItem): boolean {
     const current = this.router.parseUrl(this.router.url);
-    const currentFragment = current.fragment ?? 'overview';
-    return currentFragment === (item.fragment ?? 'overview');
+    const segments = current.root.children['primary']?.segments ?? [];
+    const currentPath = `/${segments.map((segment) => segment.path).join('/')}`;
+    if (currentPath !== item.route) return false;
+    if (!item.fragment) return true;
+    const defaultFragment = this.navItems.find((navItem) => navItem.fragment)?.fragment;
+    return (current.fragment ?? defaultFragment) === item.fragment;
   }
 }

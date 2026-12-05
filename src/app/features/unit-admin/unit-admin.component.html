@@ -24,12 +24,12 @@
     </section>
   }
 
-  <div class="mb-5 flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-    <button type="button" (click)="setActiveTab('applications')" [attr.aria-pressed]="activeTab() === 'applications'" class="flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors" [class.bg-[#275b43]]="activeTab() === 'applications'" [class.text-white]="activeTab() === 'applications'" [class.bg-white]="activeTab() !== 'applications'" [class.text-slate-600]="activeTab() !== 'applications'">
-      Applications <span class="ml-1 text-xs">{{ applications().length }}</span>
+  <div [attr.id]="activeTab() === 'applications' ? 'applications' : 'roster'" class="unit-dashboard-tabs mb-6 scroll-mt-48" role="tablist" aria-label="Unit dashboard views">
+    <button type="button" role="tab" (click)="setActiveTab('applications')" [attr.aria-pressed]="activeTab() === 'applications'" [attr.aria-selected]="activeTab() === 'applications'" class="unit-dashboard-tab" [class.unit-dashboard-tab--active]="activeTab() === 'applications'">
+      <span>Applications</span><span class="unit-dashboard-tab__count">{{ applications().length }}</span>
     </button>
-    <button type="button" (click)="setActiveTab('members')" [attr.aria-pressed]="activeTab() === 'members'" class="flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors" [class.bg-[#275b43]]="activeTab() === 'members'" [class.text-white]="activeTab() === 'members'" [class.bg-white]="activeTab() !== 'members'" [class.text-slate-600]="activeTab() !== 'members'">
-      Members <span class="ml-1 text-xs">{{ members().length }}</span>
+    <button type="button" role="tab" (click)="setActiveTab('members')" [attr.aria-pressed]="activeTab() === 'members'" [attr.aria-selected]="activeTab() === 'members'" class="unit-dashboard-tab" [class.unit-dashboard-tab--active]="activeTab() === 'members'">
+      <span>Members</span><span class="unit-dashboard-tab__count">{{ members().length }}</span>
     </button>
   </div>
 
@@ -41,8 +41,6 @@
 
   <div class="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.04)]">
-      <span id="applications" class="block scroll-mt-48"></span>
-      <span id="roster" class="block scroll-mt-48"></span>
       <div class="mb-5 flex items-center justify-between gap-3">
         <div>
           <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Applicants</p>
@@ -73,7 +71,7 @@
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2459e8]">{{ application.unit_name }}</p>
+                          <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-netrust-blue">{{ application.unit_name }}</p>
                           <h3 class="mt-1 text-lg font-semibold text-slate-900">{{ application.full_name }}</h3>
                         </div>
                         <span class="inline-flex w-fit items-center rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">New</span>
@@ -101,6 +99,27 @@
                 </article>
               }
             </div>
+          }
+          @if (approvedApplications().length) {
+            <section class="mt-8 border-t border-slate-200 pt-6" aria-labelledby="approved-applications-heading">
+              <div class="mb-4">
+                <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Completed</p>
+                <h3 id="approved-applications-heading" class="mt-1 text-lg font-semibold tracking-tight text-slate-900">Approved applicants</h3>
+              </div>
+              <div class="divide-y divide-slate-200 border-y border-slate-200">
+                @for (application of approvedApplications(); track application.id) {
+                  <div class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-semibold text-slate-800">{{ application.full_name }}</p>
+                      <p class="mt-0.5 truncate text-xs text-slate-500">{{ application.email }}<span *ngIf="application.reviewed_at"> · approved {{ application.reviewed_at | date:'mediumDate' }}</span></p>
+                    </div>
+                    <button type="button" (click)="reissueInvitation(application)" [disabled]="processingId() === application.id" class="!w-auto !shrink-0 !border-slate-200 !bg-white !text-xs !text-netrust-green hover:!bg-netrust-paper">
+                      {{ processingId() === application.id ? 'Generating…' : 'Get new invite link' }}
+                    </button>
+                  </div>
+                }
+              </div>
+            </section>
           }
         } @else {
           <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
