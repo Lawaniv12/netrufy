@@ -1,26 +1,45 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { SupabaseService } from '../../core/services/supabase.service';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ApiService } from '../../core/services/api.service';
 import { compressProfileImage } from '../../core/utils/image-compression';
+import { IconComponent } from '../../shared/icon/icon.component';
 
 interface ApplicationUnit {
   id: string;
   community_id: string;
   community_name: string;
+  community_slug: string;
   name: string;
+}
+
+interface ChurchMatch {
+  id: string;
+  name: string;
+  slug: string;
+  unit_count: number;
 }
 
 @Component({
   selector: 'app-apply',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, IconComponent],
   templateUrl: './apply.component.html',
+  styleUrl: './apply.component.scss',
 })
 export class ApplyComponent {
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiService);
+  /** Set on a church's own form (/c/:slug/apply): only that church's units are offered. */
+  readonly churchSlug = inject(ActivatedRoute).snapshot.paramMap.get('slug');
   readonly units = signal<ApplicationUnit[]>([]);
+  readonly churchName = computed(() => (this.churchSlug ? this.units()[0]?.community_name ?? null : null));
+  /** General form (/apply): applicants find their church first, then apply on its own form. */
+  readonly churchQuery = signal('');
+  readonly churchResults = signal<ChurchMatch[]>([]);
+  readonly searching = signal(false);
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private searchSeq = 0;
   readonly loading = signal(true);
   readonly unitId = signal('');
   readonly fullName = signal('');
@@ -38,15 +57,33 @@ export class ApplyComponent {
   readonly submitted = signal(false);
 
   constructor() {
-    void this.loadUnits();
+    if (this.churchSlug) void this.loadUnits();
+    else void this.searchChurches();
+  }
+
+  onChurchQuery(value: string) {
+    this.churchQuery.set(value);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.searchChurches(), 250);
+  }
+
+  async searchChurches() {
+    const seq = ++this.searchSeq;
+    this.searching.set(true);
+    const { data, error } = await this.api.get<ChurchMatch[]>('/api/churches', { q: this.churchQuery().trim() || null });
+    if (seq !== this.searchSeq) return; // a newer search has started
+    this.searching.set(false);
+    this.loading.set(false);
+    if (error) { this.error.set('Could not search churches. Please try again.'); return; }
+    this.error.set(null);
+    this.churchResults.set(data ?? []);
   }
 
   async loadUnits() {
-    const { data, error } = await this.supabase.client.from('public_application_units')
-      .select('id, community_id, community_name, name').order('name');
+    const { data, error } = await this.api.get<ApplicationUnit[]>('/api/application-units', { church: this.churchSlug });
     this.loading.set(false);
     if (error) { this.error.set('Could not load available Units. Please try again later.'); return; }
-    this.units.set((data ?? []) as ApplicationUnit[]);
+    this.units.set(data ?? []);
   }
 
   async selectPhoto(event: Event) {
@@ -79,39 +116,25 @@ export class ApplyComponent {
   async submit() {
     this.error.set(null);
     if (!this.unitId() || !this.fullName().trim() || !this.email().trim() || !this.phone().trim() || !this.photo()) {
-      this.error.set('Complete your contact details, choose a Unit, and add a profile photo.');
+      this.error.set('Complete your contact details, choose a unit, and add a profile photo.');
       return;
     }
     this.busy.set(true);
-    const applicationId = globalThis.crypto.randomUUID();
-    const photoPath = `${applicationId}/photo`;
-    const { error: uploadError } = await this.supabase.client.storage.from('applications').upload(photoPath, this.photo()!, {
-      contentType: 'image/jpeg',
-      upsert: false,
-    });
-    if (uploadError) {
-      this.busy.set(false);
-      this.error.set('Photo upload failed. Please try again.');
-      return;
-    }
-    const { error } = await this.supabase.invoke('submit-membership-application', {
-      applicationId,
-      unitId: this.unitId(),
-      fullName: this.fullName().trim(),
-      email: this.email().trim(),
-      phone: this.phone().trim(),
-      headline: this.headline().trim(),
-      bio: this.bio().trim(),
-      skills: this.skills().split(',').map((item) => item.trim()).filter(Boolean),
-      services: this.services().split(',').map((item) => item.trim()).filter(Boolean),
-      wantsPublicListing: this.publicListing(),
-    });
+    // Photo and details travel in one request, so a failed submission leaves no orphaned upload.
+    const form = new FormData();
+    form.append('unit_id', this.unitId());
+    form.append('full_name', this.fullName().trim());
+    form.append('email', this.email().trim());
+    form.append('phone', this.phone().trim());
+    form.append('headline', this.headline().trim());
+    form.append('bio', this.bio().trim());
+    for (const skill of this.skills().split(',').map((item) => item.trim()).filter(Boolean)) form.append('skills', skill);
+    for (const service of this.services().split(',').map((item) => item.trim()).filter(Boolean)) form.append('services', service);
+    form.append('wants_public_listing', String(this.publicListing()));
+    form.append('photo', this.photo()!, 'photo.jpg');
+    const { error } = await this.api.post('/api/applications', form);
     this.busy.set(false);
-    if (error) {
-      await this.supabase.client.storage.from('applications').remove([photoPath]);
-      this.error.set(error.message);
-      return;
-    }
+    if (error) { this.error.set(error.message); return; }
     this.submitted.set(true);
   }
 }

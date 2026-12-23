@@ -1,75 +1,159 @@
-<main class="min-h-screen bg-netrust-paper px-4 py-10 text-netrust-ink sm:px-6">
-  <section class="mx-auto grid w-full max-w-5xl overflow-hidden border border-netrust-line bg-white md:grid-cols-[0.85fr_1.15fr]">
-    <aside class="bg-[#173a2c] p-7 text-white sm:p-10">
-      <a routerLink="/directory" class="text-sm font-extrabold text-white no-underline">Netrufy</a>
-      <p class="mt-14 text-[10px] font-extrabold tracking-[0.16em] text-[#d7f36a]">JOIN A UNIT</p>
-      <h1 class="mt-3 font-display text-4xl leading-tight">Bring your skills into view.</h1>
-      <p class="mt-4 text-sm leading-6 text-white/75">A Unit leader reviews each application before membership is granted. Public profile visibility is your choice.</p>
-      <a routerLink="/login" class="mt-7 inline-block text-xs font-bold text-[#d7f36a]">Already a member? Sign in →</a>
+<main class="min-h-[calc(100vh-var(--topbar-height))] bg-[var(--paper)] px-3 py-8 text-[var(--ink)] sm:px-6 sm:py-12">
+  <section class="mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-[var(--line)] bg-white shadow-lg md:grid-cols-[0.8fr_1.2fr]">
+    <!-- Story panel -->
+    <aside class="apply-story relative isolate overflow-hidden bg-brand p-7 text-white sm:p-10">
+      <p class="text-xs font-bold uppercase tracking-[0.14em] text-lime">{{ churchName() ? 'Join ' + churchName() : 'Join a unit' }}</p>
+      <h1 class="mt-4 text-[34px] font-extrabold leading-[1.08] tracking-[-0.04em] sm:text-[40px]">Bring your skills <span class="font-accent text-lime">into view.</span></h1>
+      <p class="mt-4 text-[15px] leading-relaxed text-white/75">A unit leader reviews each application before membership is granted. What the public can see is always your choice.</p>
+
+      <ol class="mt-8 grid gap-3 p-0" role="list">
+        <li class="flex items-center gap-3 text-sm" [class]="churchSlug ? 'text-white/60' : 'text-white'">
+          <span class="step-dot" [class.is-done]="churchSlug">@if (churchSlug) { <app-icon name="check" [size]="13" [stroke]="2.6" /> } @else { 1 }</span>
+          Find your church
+        </li>
+        <li class="flex items-center gap-3 text-sm" [class]="churchSlug ? 'text-white' : 'text-white/60'">
+          <span class="step-dot" [class.is-current]="churchSlug">2</span>
+          Choose your unit and introduce yourself
+        </li>
+        <li class="flex items-center gap-3 text-sm text-white/60">
+          <span class="step-dot">3</span>
+          Your unit leader reviews and confirms
+        </li>
+      </ol>
+
+      <a routerLink="/login" class="mt-10 inline-flex items-center gap-1.5 text-sm font-semibold text-lime no-underline hover:underline">Already a member? Sign in <app-icon name="arrow-right" [size]="15" /></a>
     </aside>
 
     <div class="p-6 sm:p-10">
-      @if (submitted()) {
+      @if (!churchSlug) {
+        <!-- Step 1: find the church -->
+        <p class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--brand-700)]">Step 1 of 2</p>
+        <h2 class="mt-2 text-[28px] font-extrabold tracking-[-0.035em]">Find your church</h2>
+        <p class="mt-2 text-[15px] text-[var(--muted)]">Search by name. You'll then pick your unit within that church.</p>
+
+        <div class="search-bar mt-6 !min-h-[52px] !shadow-xs" role="search">
+          <app-icon name="search" [size]="19" />
+          <input type="search" [ngModel]="churchQuery()" (ngModelChange)="onChurchQuery($event)" placeholder="e.g. Winners Chapel" aria-label="Search churches by name" autocomplete="off" />
+        </div>
+
+        <div class="mt-5" aria-live="polite">
+          @if (loading() || (searching() && !churchResults().length)) {
+            <div class="grid gap-2.5">
+              @for (n of [1, 2, 3]; track n) { <div class="skeleton h-[68px] !rounded-xl"></div> }
+            </div>
+          } @else if (churchResults().length) {
+            <ul class="grid gap-2.5 p-0" role="list" [class.opacity-60]="searching()">
+              @for (church of churchResults(); track church.id) {
+                <li>
+                  <a [routerLink]="['/c', church.slug, 'apply']" class="church-option group">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--brand-50)] text-[var(--brand-700)]"><app-icon name="church" [size]="20" /></span>
+                    <span class="min-w-0 flex-1">
+                      <strong class="block truncate text-[15.5px] font-bold tracking-[-0.01em]">{{ church.name }}</strong>
+                      <span class="text-[13px] text-[var(--muted)]">{{ church.unit_count }} {{ church.unit_count === 1 ? 'unit' : 'units' }} accepting applications</span>
+                    </span>
+                    <app-icon name="arrow-right" [size]="18" class="text-[var(--subtle)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--brand-700)]" />
+                  </a>
+                </li>
+              }
+            </ul>
+            @if (!churchQuery().trim() && churchResults().length >= 12) {
+              <p class="mt-3 text-[13px] text-[var(--muted)]">Showing the first 12. Type your church's name to find it.</p>
+            }
+          } @else {
+            <div class="rounded-2xl border border-dashed border-[var(--line-strong)] p-6 text-center">
+              <p class="font-semibold">No churches match "{{ churchQuery() }}"</p>
+              <p class="mt-1 text-sm text-[var(--muted)]">Check the spelling, or ask your church for its Netrufy link.</p>
+            </div>
+          }
+        </div>
+
+        <div class="mt-8 flex items-start gap-3 rounded-2xl bg-[var(--paper)] p-4 text-sm">
+          <app-icon name="sparkles" [size]="18" class="mt-0.5 text-[var(--brand-700)]" />
+          <p class="m-0 text-[var(--muted)]">Is your church not on Netrufy yet? Your church admin can <a routerLink="/pricing" class="font-semibold">set it up with a free trial</a>.</p>
+        </div>
+        @if (error()) { <p role="alert" class="notice notice-error mt-4">{{ error() }}</p> }
+      } @else if (submitted()) {
         <div class="py-10">
-          <span class="grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-xl font-bold text-emerald-800" aria-hidden="true">✓</span>
-          <h2 class="mt-5 font-display text-3xl">Application received</h2>
-          <p class="mt-3 max-w-lg text-sm leading-6 text-netrust-muted">Your selected Unit’s administrator will review your details. If approved, you’ll receive an email invitation to create your account.</p>
-          <a routerLink="/directory" class="mt-6 inline-block text-sm font-bold text-netrust-green">Explore public profiles →</a>
+          <span class="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--brand-50)] text-[var(--brand-700)]"><app-icon name="check-circle" [size]="26" /></span>
+          <h2 class="mt-6 text-[28px] font-extrabold tracking-[-0.035em]">Application received</h2>
+          <p class="mt-3 max-w-lg text-[15px] leading-relaxed text-[var(--muted)]">Your unit's leader will review your details. If you're approved, you'll get an email invitation to create your account.</p>
+          <a [routerLink]="['/c', churchSlug]" class="btn btn-secondary btn-sm mt-7">Explore {{ churchName() ?? 'the directory' }} <app-icon name="arrow-right" [size]="16" class="btn-arrow" /></a>
         </div>
       } @else {
-        <p class="text-[10px] font-extrabold tracking-[0.15em] text-netrust-blue">MEMBERSHIP APPLICATION</p>
-        <h2 class="mt-2 font-display text-3xl">Tell us about yourself</h2>
-        <p class="mt-2 text-sm text-netrust-muted">Your Unit administrator reviews this before you become a member.</p>
+        <!-- Step 2: the church's own form -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--brand-700)]">Step 2 of 2</p>
+          <a routerLink="/apply" class="text-[13px] font-semibold text-[var(--muted)] no-underline hover:text-[var(--ink)]">Not your church? Change</a>
+        </div>
+        <h2 class="mt-2 text-[28px] font-extrabold tracking-[-0.035em]">Tell us about yourself</h2>
+        <p class="mt-2 text-[15px] text-[var(--muted)]">Your unit leader at {{ churchName() ?? 'your church' }} reviews this before you become a member.</p>
 
         @if (loading()) {
-          <p class="mt-8 text-sm text-netrust-muted">Loading Units…</p>
+          <div class="mt-8 grid gap-3"><div class="skeleton h-11"></div><div class="skeleton h-11"></div><div class="skeleton h-24"></div></div>
         } @else if (!units().length) {
-          <p class="mt-8 rounded border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">There are no Units accepting applications yet. Please check back later.</p>
+          <div class="mt-8 rounded-2xl border border-[#f4e2c3] bg-[var(--amber-50)] p-5 text-sm text-[var(--amber)]">
+            This church has no units accepting applications right now. Please check back later, or <a routerLink="/apply" class="font-semibold">search for another church</a>.
+          </div>
         } @else {
-          <form class="mt-7 flex flex-col gap-4" (ngSubmit)="submit()">
-            <label class="flex flex-col gap-1.5 text-xs font-bold">Full name
-              <input class="min-h-11 border border-netrust-line px-3 text-sm font-normal" name="fullName" [(ngModel)]="fullName" autocomplete="name" required />
+          <form class="mt-7 flex flex-col gap-5" (ngSubmit)="submit()">
+            <fieldset class="m-0 min-w-0 border-0 p-0">
+              <legend class="mb-2.5 text-[13px] font-semibold text-[var(--ink-2)]">Your unit</legend>
+              <div class="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2" role="radiogroup" aria-label="Choose your unit">
+                @for (unit of units(); track unit.id) {
+                  <label class="unit-option" [class.is-selected]="unitId() === unit.id">
+                    <input type="radio" name="unitId" [value]="unit.id" [ngModel]="unitId()" (ngModelChange)="unitId.set($event)" class="sr-only" required />
+                    <span class="unit-radio" aria-hidden="true"></span>
+                    <span class="min-w-0 truncate">{{ unit.name }}</span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+
+            <label>Full name
+              <input name="fullName" [(ngModel)]="fullName" autocomplete="name" required />
             </label>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-1.5 text-xs font-bold">Email
-                <input class="min-h-11 border border-netrust-line px-3 text-sm font-normal" name="email" type="email" [(ngModel)]="email" autocomplete="email" required />
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label>Email
+                <input name="email" type="email" [(ngModel)]="email" autocomplete="email" required />
               </label>
-              <label class="flex flex-col gap-1.5 text-xs font-bold">Phone
-                <input class="min-h-11 border border-netrust-line px-3 text-sm font-normal" name="phone" type="tel" [(ngModel)]="phone" autocomplete="tel" placeholder="0801 234 5678" required />
-              </label>
-            </div>
-            <label class="flex flex-col gap-1.5 text-xs font-bold">Unit
-              <select class="min-h-11 border border-netrust-line bg-white px-3 text-sm font-normal" name="unitId" [(ngModel)]="unitId" required>
-                <option value="">Choose a Unit</option>
-                @for (unit of units(); track unit.id) { <option [value]="unit.id">{{ unit.name }} · {{ unit.community_name }}</option> }
-              </select>
-            </label>
-            <label class="flex flex-col gap-1.5 text-xs font-bold">Profession or headline
-              <input class="min-h-11 border border-netrust-line px-3 text-sm font-normal" name="headline" [(ngModel)]="headline" placeholder="e.g. Electrician, Accountant" />
-            </label>
-            <label class="flex flex-col gap-1.5 text-xs font-bold">Short introduction
-              <textarea class="border border-netrust-line px-3 py-2 text-sm font-normal" name="bio" [(ngModel)]="bio" rows="3" maxlength="1000"></textarea>
-            </label>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-1.5 text-xs font-bold">Skills <span class="font-normal text-netrust-muted">Comma separated</span>
-                <input class="min-h-11 border border-netrust-line px-3 text-sm font-normal" name="skills" [(ngModel)]="skills" placeholder="First aid, accounting" />
-              </label>
-              <label class="flex flex-col gap-1.5 text-xs font-bold">Services offered <span class="font-normal text-netrust-muted">Comma separated</span>
-                <input class="min-h-11 border border-netrust-line px-3 text-sm font-normal" name="services" [(ngModel)]="services" placeholder="Repairs, catering" />
+              <label>Phone
+                <input name="phone" type="tel" [(ngModel)]="phone" autocomplete="tel" placeholder="0801 234 5678" required />
               </label>
             </div>
-            <label class="flex flex-col gap-2 text-xs font-bold">Profile photo <span class="font-normal text-netrust-muted">JPEG, PNG or WebP. Compressed to 100 KB max.</span>
-              <input class="text-xs" type="file" accept="image/jpeg,image/png,image/webp" (change)="selectPhoto($event)" required />
+            <label>Profession or headline
+              <input name="headline" [(ngModel)]="headline" placeholder="e.g. Electrician, Accountant" />
             </label>
-            @if (photoPreview()) { <img class="h-24 w-24 rounded-full border border-netrust-line object-cover" [src]="photoPreview()!" alt="Selected profile photo preview" /> }
-            <label class="flex items-start gap-3 border border-netrust-line bg-netrust-paper p-3 text-xs font-normal">
+            <label>Short introduction
+              <textarea name="bio" [(ngModel)]="bio" rows="3" maxlength="1000"></textarea>
+            </label>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label>Skills <span class="font-normal text-[var(--muted)]">Separate with commas</span>
+                <input name="skills" [(ngModel)]="skills" placeholder="First aid, accounting" />
+              </label>
+              <label>Services you offer <span class="font-normal text-[var(--muted)]">Separate with commas</span>
+                <input name="services" [(ngModel)]="services" placeholder="Repairs, catering" />
+              </label>
+            </div>
+
+            <div class="flex items-center gap-4 rounded-2xl border border-[var(--line)] p-4">
+              @if (photoPreview()) {
+                <img class="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-[var(--brand-100)]" [src]="photoPreview()!" alt="Selected profile photo preview" />
+              } @else {
+                <span class="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[var(--surface-soft)] text-[var(--subtle)]"><app-icon name="camera" [size]="22" /></span>
+              }
+              <label class="min-w-0 flex-1">Profile photo <span class="font-normal text-[var(--muted)]">JPEG, PNG or WebP. We shrink it to under 100 KB.</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" (change)="selectPhoto($event)" required />
+              </label>
+            </div>
+
+            <label class="checkbox items-start gap-3 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4">
               <input class="mt-0.5" type="checkbox" name="publicListing" [(ngModel)]="publicListing" />
-              <span><strong>Show my profile in public search</strong><br />If approved, my name, photo and details I mark public can be seen before someone signs in. I can change this later.</span>
+              <span class="text-sm"><strong class="font-semibold text-[var(--ink)]">Show my profile in public search</strong><br /><span class="text-[var(--muted)]">If approved, people can see my first name, last initial, photo and profession before signing in. I can change this later.</span></span>
             </label>
-            <button class="min-h-11 bg-netrust-green px-4 text-sm font-bold text-white" type="submit" [disabled]="busy()">{{ busy() ? 'Submitting…' : 'Submit for Unit review' }}</button>
+            <button class="!w-full !rounded-full sm:!w-fit" type="submit" [disabled]="busy()">{{ busy() ? 'Submitting…' : 'Submit for unit review' }} <app-icon name="arrow-right" [size]="16" /></button>
           </form>
         }
-        @if (error()) { <p role="alert" class="mt-4 text-sm text-red-700">{{ error() }}</p> }
+        @if (error()) { <p role="alert" class="notice notice-error mt-4">{{ error() }}</p> }
       }
     </div>
   </section>

@@ -2,20 +2,24 @@ import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { AppComponent } from './app.component';
-import { SupabaseService } from './core/services/supabase.service';
+import { AuthService } from './core/services/auth.service';
+import { RealtimeService } from './core/services/realtime.service';
 
 describe('AppComponent', () => {
-  let supabase: jasmine.SpyObj<SupabaseService>;
+  let auth: jasmine.SpyObj<AuthService>;
 
   beforeEach(async () => {
-    supabase = jasmine.createSpyObj<SupabaseService>('SupabaseService', ['isAuthed', 'profile', 'signOut']);
-    supabase.isAuthed.and.returnValue(true);
-    supabase.profile.and.returnValue(null);
-    supabase.signOut.and.resolveTo({ error: null } as any);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['isAuthed', 'profile', 'signOut']);
+    auth.isAuthed.and.returnValue(true);
+    auth.profile.and.returnValue(null);
+    auth.signOut.and.resolveTo();
 
     await TestBed.configureTestingModule({
       imports: [AppComponent, RouterTestingModule],
-      providers: [{ provide: SupabaseService, useValue: supabase }],
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: RealtimeService, useValue: { on: () => () => undefined } },
+      ],
     }).compileComponents();
   });
 
@@ -37,6 +41,6 @@ describe('AppComponent', () => {
     flushMicrotasks();
 
     expect((app as any).signOut).toHaveBeenCalled();
-    expect(supabase.signOut).toHaveBeenCalled();
+    expect(auth.signOut).toHaveBeenCalled();
   }));
 });

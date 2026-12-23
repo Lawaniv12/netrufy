@@ -1,41 +1,37 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { SupabaseService } from '../services/supabase.service';
+import { AuthService } from '../services/auth.service';
 
-/** Route-level convenience for admin-only screens. Every admin write is still checked by RLS server-side. */
-export const adminGuard: CanActivateFn = () => {
-  const supabase = inject(SupabaseService);
+/** Route-level convenience for admin-only screens. Every admin action is still checked by the API. */
+export const adminGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
   const router = inject(Router);
-  const role = supabase.profile()?.role;
-  if (role === 'community_admin' || role === 'platform_admin') return true;
-  router.navigate(['/directory']);
-  return false;
+  // Wait for the profile, or opening /admin directly (or refreshing it) would bounce admins to the directory.
+  await auth.waitForInitialization();
+  const role = auth.profile()?.role;
+  return role === 'community_admin' || role === 'platform_admin' ? true : router.createUrlTree(['/directory']);
 };
 
 export const unitManagerGuard: CanActivateFn = async () => {
-  const supabase = inject(SupabaseService);
+  const auth = inject(AuthService);
   const router = inject(Router);
-  await supabase.waitForInitialization();
-  if (!supabase.isAuthed()) return router.createUrlTree(['/login']);
-  const profile = supabase.profile();
-  if (!profile) return router.createUrlTree(['/login']);
-  if (profile.role === 'community_admin' || profile.role === 'platform_admin') return true;
-  const { data } = await supabase.client.from('memberships').select('unit_id')
-    .eq('profile_id', profile.id).eq('unit_role', 'leader').eq('status', 'verified');
-  return data?.length ? true : router.createUrlTree(['/directory']);
+  await auth.waitForInitialization();
+  if (!auth.isAuthed() || !auth.profile()) return router.createUrlTree(['/login']);
+  return auth.canAccessUnitAdmin() ? true : router.createUrlTree(['/directory']);
 };
 
 export const memberGuard: CanActivateFn = async () => {
-  const supabase = inject(SupabaseService);
+  const auth = inject(AuthService);
   const router = inject(Router);
-  await supabase.waitForInitialization();
-  return supabase.profile()?.role === 'member' ? true : router.createUrlTree(['/directory']);
+  await auth.waitForInitialization();
+  return auth.profile()?.role === 'member' ? true : router.createUrlTree(['/directory']);
 };
 
 export const messageParticipantGuard: CanActivateFn = async () => {
-  const supabase = inject(SupabaseService);
+  const auth = inject(AuthService);
   const router = inject(Router);
-  await supabase.waitForInitialization();
-  const role = supabase.profile()?.role;
-  return role === 'member' || role === 'community_admin' ? true : router.createUrlTree(['/directory']);
+  await auth.waitForInitialization();
+  const role = auth.profile()?.role;
+  const eligible = (role === 'member' || role === 'community_admin') && auth.hasMessaging();
+  return eligible ? true : router.createUrlTree(['/directory']);
 };

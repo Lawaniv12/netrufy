@@ -1,0 +1,87 @@
+<main class="min-h-screen bg-netrust-paper px-4 py-10 text-netrust-ink sm:px-6">
+  <section class="mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-netrust-line bg-white shadow-lg md:grid-cols-[0.85fr_1.15fr]">
+    <aside class="bg-brand p-7 text-white sm:p-10">
+      <a routerLink="/pricing" class="text-sm font-extrabold text-white no-underline">Netrufy for churches</a>
+      <p class="mt-14 text-[11px] font-extrabold tracking-[0.16em] text-lime">FREE {{ catalog()?.trial_days ?? 14 }}-DAY TRIAL · NO CARD NEEDED</p>
+      <h1 class="mt-3 font-display text-4xl leading-tight">Set up your church's directory.</h1>
+      <p class="mt-4 text-sm leading-6 text-white/75">
+        Your trial includes everything on the {{ trialPlanName() || 'Growth' }} plan.
+        @if (chosenPlanName() && chosenPlanName() !== trialPlanName()) { You chose {{ chosenPlanName() }}: you can switch to it before the trial ends. }
+      </p>
+      <ol class="mt-8 flex flex-col gap-3 p-0 text-sm text-white/85" role="list">
+        <li><span class="mr-2 font-extrabold text-lime">1</span>Create your church and admin account</li>
+        <li><span class="mr-2 font-extrabold text-lime">2</span>Add your units</li>
+        <li><span class="mr-2 font-extrabold text-lime">3</span>Name a head for each unit</li>
+        <li><span class="mr-2 font-extrabold text-lime">4</span>Share your church's link with members</li>
+      </ol>
+      <a routerLink="/login" class="mt-10 inline-block text-xs font-bold text-lime">Already set up? Sign in →</a>
+    </aside>
+
+    <div class="p-6 sm:p-10">
+      @if (sentTo()) {
+        <div class="py-10">
+          <span class="grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-xl font-bold text-emerald-800" aria-hidden="true">✓</span>
+          <h2 class="mt-5 font-display text-3xl">Check your email</h2>
+          <p class="mt-3 max-w-lg text-sm leading-6 text-netrust-muted">
+            We sent a confirmation link to <strong class="text-netrust-ink">{{ sentTo() }}</strong>.
+            Open it to confirm your email and start setting up {{ churchName }}.
+          </p>
+          <p class="mt-4 text-xs text-netrust-muted">Can't find it? Check your spam folder. The link works once.</p>
+        </div>
+      } @else {
+        <p class="text-[11px] font-extrabold tracking-[0.15em] text-netrust-green">START YOUR FREE TRIAL</p>
+        <h2 class="mt-2 font-display text-3xl">About your church</h2>
+
+        <form class="mt-7 flex flex-col gap-4" (ngSubmit)="submit()" #form="ngForm">
+          <label class="flex flex-col gap-1.5 text-xs font-bold">Church name
+            <input name="churchName" [ngModel]="churchName" (ngModelChange)="onChurchNameChange($event)" required minlength="3"
+              autocomplete="organization" placeholder="e.g. Grace Chapel Lekki" />
+          </label>
+
+          <label class="flex flex-col gap-1.5 text-xs font-bold">Your church's web address
+            <span class="flex items-stretch overflow-hidden rounded-md border border-[#d9dfd5] focus-within:border-netrust-green">
+              <span class="flex items-center whitespace-nowrap bg-netrust-paper px-3 text-xs font-normal text-netrust-muted">{{ origin }}/c/</span>
+              <input class="!min-w-0 !flex-1 !rounded-none !border-0 !shadow-none" name="slug" [ngModel]="slug()" (ngModelChange)="onSlugChange($event)"
+                required aria-describedby="slug-status" autocapitalize="off" spellcheck="false" />
+            </span>
+            <span id="slug-status" class="min-h-4 text-xs font-semibold" aria-live="polite">
+              @if (checkingSlug()) {
+                <span class="text-netrust-muted">Checking…</span>
+              } @else if (slugCheck()?.available) {
+                <span class="text-netrust-green">✓ Available</span>
+              } @else if (slugCheck()) {
+                <span class="text-[#a64038]">{{ slugCheck()!.reason }}</span>
+              } @else {
+                <span class="font-normal text-netrust-muted">Members will find your church here. It can't be changed once setup is finished.</span>
+              }
+            </span>
+          </label>
+
+          <p class="mt-3 border-t border-netrust-line pt-5 text-[11px] font-extrabold tracking-[0.15em] text-netrust-green">YOUR ADMIN ACCOUNT</p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="flex flex-col gap-1.5 text-xs font-bold">Your full name
+              <input name="fullName" [(ngModel)]="fullName" required autocomplete="name" />
+            </label>
+            <label class="flex flex-col gap-1.5 text-xs font-bold">Phone
+              <input name="phone" type="tel" [(ngModel)]="phone" required autocomplete="tel" placeholder="0801 234 5678" />
+            </label>
+          </div>
+          <label class="flex flex-col gap-1.5 text-xs font-bold">Email
+            <input name="email" type="email" [(ngModel)]="email" required autocomplete="email" />
+          </label>
+          <label class="flex flex-col gap-1.5 text-xs font-bold">Password
+            <input name="password" type="password" [(ngModel)]="password" required minlength="8" autocomplete="new-password" />
+            <span class="text-xs font-normal text-netrust-muted">At least 8 characters.</span>
+          </label>
+
+          @if (error()) { <p class="error m-0 text-sm" role="alert">{{ error() }}</p> }
+
+          <button type="submit" class="mt-2 !w-full" [disabled]="busy() || form.invalid || slugCheck()?.available === false">
+            {{ busy() ? 'Creating your church…' : 'Start free trial' }}
+          </button>
+          <p class="m-0 text-center text-xs text-netrust-muted">No card needed. You'll choose a plan before the trial ends.</p>
+        </form>
+      }
+    </div>
+  </section>
+</main>

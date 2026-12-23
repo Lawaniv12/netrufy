@@ -1,6 +1,6 @@
 export const environment = {
   production: false,
   appUrl: null as string | null,
-  supabaseUrl: 'https://yevaeeuqvfudxonkkdrc.supabase.co',
-  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlldmFlZXVxdmZ1ZHhvbmtrZHJjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA2Mjk4OTQsImV4cCI6MjEwNjIwNTg5NH0.eMxYm8joVQvWQirwb3pz6OZm__Sn-8RPTqVh_euIatc',
+  /** The ASP.NET API (api/Netrufy.Api). Run it with `dotnet run` from that folder. */
+  apiUrl: 'http://localhost:5080',
 };

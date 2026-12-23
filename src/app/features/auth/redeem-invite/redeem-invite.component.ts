@@ -1,12 +1,25 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { SupabaseService } from '../../../core/services/supabase.service';
-import { environment } from '../../../../environments/environment';
+import { ApiService } from '../../../core/services/api.service';
+import { AuthService } from '../../../core/services/auth.service';
+
+interface InviteDetails {
+  valid: boolean;
+  community_name?: string | null;
+  group_name?: string | null;
+  unit_role?: 'member' | 'leader';
+  member_count?: number | null;
+  new_member_count?: number | null;
+  recent_joins?: Array<{ at: string }>;
+  invitee_email?: string | null;
+  invitee_name?: string | null;
+  invitee_phone?: string | null;
+}
 
 /**
  * Invitees create an email/password account, then bind their community profile
- * to the invite through the server-side redemption function.
+ * to the invite through the API's redemption endpoint.
  */
 @Component({
   selector: 'app-redeem-invite',
@@ -16,7 +29,8 @@ import { environment } from '../../../../environments/environment';
 })
 export class RedeemInviteComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   readonly token = this.route.snapshot.paramMap.get('token') ?? '';
@@ -29,6 +43,8 @@ export class RedeemInviteComponent {
   readonly inviteValid = signal<boolean | null>(null);
   readonly communityName = signal<string | null>(null);
   readonly groupName = signal<string | null>(null);
+  /** A unit-head invite: accepting it makes this person the leader of the unit. */
+  readonly asHead = signal(false);
   readonly memberCount = signal<number | null>(null);
   readonly newMemberCount = signal<number | null>(null);
   readonly recentJoins = signal<Array<{ at: string }>>([]);
@@ -37,42 +53,38 @@ export class RedeemInviteComponent {
   readonly busy = signal(false);
 
   constructor() {
-    const metadata = this.supabase.session()?.user.user_metadata;
-    if (typeof metadata?.['full_name'] === 'string') this.fullName.set(metadata['full_name']);
-    if (typeof metadata?.['phone'] === 'string') this.phone.set(metadata['phone']);
+    void this.prefillFromAccount();
     void this.validateInvite();
   }
 
+  private async prefillFromAccount() {
+    await this.auth.waitForInitialization();
+    const details = this.auth.signupDetails();
+    if (details?.full_name && !this.fullName()) this.fullName.set(details.full_name);
+    if (details?.phone && !this.phone()) this.phone.set(details.phone);
+  }
+
   async validateInvite() {
-    const { data, error } = await this.supabase.invoke<{
-      valid: boolean;
-      communityName?: string | null;
-      groupName?: string | null;
-      memberCount?: number | null;
-      newMemberCount?: number | null;
-      recentJoins?: Array<{ at: string }>;
-      inviteeEmail?: string | null;
-      inviteeName?: string | null;
-      inviteePhone?: string | null;
-    }>('validate-invite', { token: this.token });
+    const { data, error } = await this.api.post<InviteDetails>('/api/invites/validate', { token: this.token });
     if (error || !data?.valid) {
       this.inviteValid.set(false);
       return;
     }
-    this.communityName.set(data.communityName ?? null);
-    this.groupName.set(data.groupName ?? null);
-    this.memberCount.set(data.memberCount ?? null);
-    this.newMemberCount.set(data.newMemberCount ?? null);
-    this.recentJoins.set(data.recentJoins ?? []);
-    this.approvedEmail.set(data.inviteeEmail ?? null);
-    if (data.inviteeEmail) this.email.set(data.inviteeEmail);
-    if (data.inviteeName) this.fullName.set(data.inviteeName);
-    if (data.inviteePhone) this.phone.set(data.inviteePhone);
+    this.communityName.set(data.community_name ?? null);
+    this.groupName.set(data.group_name ?? null);
+    this.asHead.set(data.unit_role === 'leader');
+    this.memberCount.set(data.member_count ?? null);
+    this.newMemberCount.set(data.new_member_count ?? null);
+    this.recentJoins.set(data.recent_joins ?? []);
+    this.approvedEmail.set(data.invitee_email ?? null);
+    if (data.invitee_email) this.email.set(data.invitee_email);
+    if (data.invitee_name) this.fullName.set(data.invitee_name);
+    if (data.invitee_phone) this.phone.set(data.invitee_phone);
     this.inviteValid.set(true);
   }
 
   get isAuthed() {
-    return this.supabase.isAuthed();
+    return this.auth.isAuthed();
   }
 
   activityTime(value: string): string {
@@ -90,28 +102,17 @@ export class RedeemInviteComponent {
     if (this.phone().replace(/\D/g, '').length < 10) { this.error.set('Enter a valid phone number.'); return; }
     if (this.password().length < 8) { this.error.set('Choose a password with at least 8 characters.'); return; }
     if (this.password() !== this.confirmPassword()) { this.error.set('The passwords do not match.'); return; }
-    this.busy.set(true);
-    const next = `/invite/${this.token}`;
-    const redirectTo = `${environment.appUrl ?? globalThis.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
     if (this.approvedEmail() && this.email().trim().toLowerCase() !== this.approvedEmail()!.toLowerCase()) {
       this.error.set('Use the email address approved by your Unit administrator.');
       return;
     }
-    const { data, error } = await this.supabase.createAccountWithPassword(this.email().trim(), this.password(), redirectTo, {
-      full_name: this.fullName().trim(),
-      phone: this.phone().trim(),
-    });
+    this.busy.set(true);
+    const { confirmationRequired, error } = await this.auth.createAccountWithPassword(
+      this.email().trim(), this.password(), `/invite/${this.token}`,
+      { full_name: this.fullName().trim(), phone: this.phone().trim() });
     this.busy.set(false);
     if (error) { this.error.set(error.message); return; }
-    if (!data.user?.identities?.length) {
-      this.error.set('An account already exists for this email. Sign in to continue with your invite.');
-      return;
-    }
-    if (data.session) {
-      await this.supabase.refreshProfile();
-      return;
-    }
-    this.awaitingConfirmation.set(true);
+    if (confirmationRequired) this.awaitingConfirmation.set(true);
   }
 
   async redeem() {
@@ -119,26 +120,14 @@ export class RedeemInviteComponent {
     if (!this.fullName().trim()) { this.error.set('Please enter your full name.'); return; }
     if (this.phone().replace(/\D/g, '').length < 10) { this.error.set('Please enter a valid phone number.'); return; }
     this.busy.set(true);
-    const { error } = await this.supabase.invoke('redeem-invite', {
+    const { error } = await this.api.post('/api/invites/redeem', {
       token: this.token,
-      fullName: this.fullName().trim(),
+      full_name: this.fullName().trim(),
       phone: this.phone().trim(),
     });
     this.busy.set(false);
-    if (error) {
-      const functionError = error as Error & { context?: unknown };
-      const context = functionError.context;
-      if (context instanceof Response) {
-        const body = await context.clone().json().catch(() => null) as { error?: unknown } | null;
-        if (typeof body?.error === 'string') {
-          this.error.set(body.error);
-          return;
-        }
-      }
-      this.error.set(functionError.message);
-      return;
-    }
-    await this.supabase.refreshProfile();
+    if (error) { this.error.set(error.message); return; }
+    await this.auth.refreshProfile();
     this.router.navigate(['/profile']);
   }
 }

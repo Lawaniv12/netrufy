@@ -1,41 +1,53 @@
 @if (!isLoginPage()) {
   <header class="topbar" [class.dashboard-topbar]="isDashboardPage()">
     <nav class="topbar-inner" aria-label="Main navigation">
-      <a routerLink="/directory" class="brand" aria-label="Netrufy home">
-        <span class="brand-mark bg-netrust-green font-display text-white" aria-hidden="true">N</span>
-        <span><strong>Netrufy</strong></span>
+      <a [routerLink]="auth.isAuthed() ? '/directory' : '/'" class="brand" aria-label="Netrufy home">
+        <app-logo [size]="32" />
       </a>
-      @if (supabase.isAuthed()) {
+      @if (auth.isAuthed()) {
         @if (isDashboardPage()) {
-          <button type="button" (click)="signOut()" class="workspace-sign-out">Sign out</button>
+          <button type="button" (click)="signOut()" class="workspace-sign-out">
+            <app-icon name="log-out" [size]="16" /> Sign out
+          </button>
         } @else {
           <button type="button" class="menu-toggle" [attr.aria-expanded]="mobileMenuOpen()" aria-controls="mobile-menu" [attr.aria-label]="mobileMenuOpen() ? 'Close navigation menu' : 'Open navigation menu'" (click)="toggleMobileMenu()">
-            <span></span><span></span><span></span>
+            <app-icon [name]="mobileMenuOpen() ? 'x' : 'menu'" [size]="20" />
           </button>
           <div id="mobile-menu" class="nav-links" [class.mobile-open]="mobileMenuOpen()" (keydown.escape)="closeMobileMenu()">
-            <a routerLink="/directory" routerLinkActive="active" (click)="closeMobileMenu()">Directory</a>
-            @if (supabase.profile()?.role === 'member' || supabase.profile()?.role === 'community_admin') {
-              <a routerLink="/messages" routerLinkActive="active" (click)="closeMobileMenu()">Messages</a>
+            <div class="nav-group">
+              <a routerLink="/directory" routerLinkActive="active" (click)="closeMobileMenu()">Directory</a>
+              @if ((auth.profile()?.role === 'member' || auth.profile()?.role === 'community_admin') && auth.hasMessaging()) {
+                <a routerLink="/messages" routerLinkActive="active" (click)="closeMobileMenu()">Messages</a>
+              }
+              <a routerLink="/profile" routerLinkActive="active" (click)="closeMobileMenu()">My profile</a>
+              <a routerLink="/trust" routerLinkActive="active" (click)="closeMobileMenu()">Trust</a>
+              @if (auth.canAccessUnitAdmin()) {
+                <a routerLink="/unit-admin" routerLinkActive="active" (click)="closeMobileMenu()">Unit admin</a>
+              }
+              @if (auth.profile()?.role === 'community_admin' || auth.profile()?.role === 'platform_admin') {
+                <a routerLink="/admin" routerLinkActive="active" (click)="closeMobileMenu()">Admin</a>
+              }
+            </div>
+            @if (auth.needsSetup()) {
+              <a routerLink="/setup" routerLinkActive="active" class="setup-link" (click)="closeMobileMenu()"><span class="setup-dot" aria-hidden="true"></span>Finish setup</a>
             }
-            <a routerLink="/profile" routerLinkActive="active" (click)="closeMobileMenu()">My profile</a>
-            <a routerLink="/trust" routerLinkActive="active" (click)="closeMobileMenu()">Trust</a>
-            @if (supabase.canAccessUnitAdmin()) {
-              <a routerLink="/unit-admin" routerLinkActive="active" (click)="closeMobileMenu()">Unit admin</a>
-            }
-            @if (supabase.profile()?.role === 'community_admin' || supabase.profile()?.role === 'platform_admin') {
-              <a routerLink="/admin" routerLinkActive="active" (click)="closeMobileMenu()">Admin</a>
-            }
-            <button class="sign-out" (click)="signOut()">Sign out</button>
+            <button class="sign-out" (click)="signOut()"><app-icon name="log-out" [size]="16" /> Sign out</button>
           </div>
         }
       } @else {
         <div class="signed-out-links">
-          <a routerLink="/apply">Apply to join</a>
-          <a class="sign-in-link" routerLink="/login">Sign in <span aria-hidden="true">&rarr;</span></a>
+          <a routerLink="/directory" routerLinkActive="active" class="max-md:hidden">Directory</a>
+          <a routerLink="/pricing" routerLinkActive="active">For churches</a>
+          <a routerLink="/apply" routerLinkActive="active" class="max-md:hidden">Apply to join</a>
+          <a class="sign-in-link" routerLink="/login">Sign in</a>
         </div>
       }
     </nav>
   </header>
+  @if (auth.isAuthed() && !isDashboardPage()) {
+    <!-- Dashboard pages show the banner inside their content column, clear of the fixed sidebar. -->
+    <app-plan-banner />
+  }
 }
 
 @if (navigationLoading()) {

@@ -1,16 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { createClient } from '@supabase/supabase-js';
-import { environment } from '../../../environments/environment';
+import { ApiService } from '../../core/services/api.service';
 
 type Stage = 'loading' | 'invalid' | 'need-code' | 'code-sent' | 'done';
 
 /**
- * Public, account-free page at /g/:token. Uses its own anonymous Supabase client
- * (no session) and talks only to the guarantor-* Edge Functions, which validate
- * the token/OTP server-side with the service role. No table is queried directly
- * from here — the functions return only what this page needs to render.
+ * Public, account-free page at /g/:token. It talks only to the /api/guarantor endpoints,
+ * which check the link token and SMS code on the server and return only what this page needs.
  */
 @Component({
   selector: 'app-guarantor',
@@ -20,9 +17,7 @@ type Stage = 'loading' | 'invalid' | 'need-code' | 'code-sent' | 'done';
 })
 export class GuarantorComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly anon = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
-    auth: { persistSession: false },
-  });
+  private readonly api = inject(ApiService);
 
   readonly token = this.route.snapshot.paramMap.get('token') ?? '';
   readonly stage = signal<Stage>('loading');
@@ -41,22 +36,20 @@ export class GuarantorComponent {
   }
 
   private async checkToken() {
-    const { data, error } = await this.anon.functions.invoke<{ memberName: string; guarantorName: string }>(
-      'guarantor-status',
-      { body: { token: this.token } },
-    );
+    const { data, error } = await this.api.post<{ member_name: string; guarantor_name: string }>(
+      '/api/guarantor/status', { token: this.token });
     if (error || !data) { this.stage.set('invalid'); return; }
-    this.memberName.set(data.memberName);
-    this.guarantorName.set(data.guarantorName);
+    this.memberName.set(data.member_name);
+    this.guarantorName.set(data.guarantor_name);
     this.stage.set('need-code');
   }
 
   async sendCode() {
     this.error.set(null);
     this.busy.set(true);
-    const { error } = await this.anon.functions.invoke('guarantor-send-otp', { body: { token: this.token } });
+    const { error } = await this.api.post('/api/guarantor/send-otp', { token: this.token });
     this.busy.set(false);
-    if (error) { this.error.set(this.friendly(error)); return; }
+    if (error) { this.error.set(this.friendly(error.message)); return; }
     this.stage.set('code-sent');
   }
 
@@ -65,21 +58,21 @@ export class GuarantorComponent {
     if (!/^\d{6}$/.test(this.code())) { this.error.set('Enter the 6-digit code.'); return; }
     if (this.statement().trim().length < 20) { this.error.set('Statement must be at least 20 characters.'); return; }
     this.busy.set(true);
-    const { error } = await this.anon.functions.invoke('guarantor-submit', {
-      body: {
-        token: this.token,
-        code: this.code(),
-        relationship: this.relationship().trim(),
-        yearsKnown: this.yearsKnown(),
-        statement: this.statement().trim(),
-      },
+    const { error } = await this.api.post('/api/guarantor/submit', {
+      token: this.token,
+      code: this.code(),
+      relationship: this.relationship().trim(),
+      years_known: this.yearsKnown(),
+      statement: this.statement().trim(),
     });
     this.busy.set(false);
-    if (error) { this.error.set(this.friendly(error)); return; }
+    if (error) { this.error.set(this.friendly(error.message)); return; }
     this.stage.set('done');
   }
 
-  private friendly(_e: unknown) {
+  private friendly(code: string) {
+    if (code === 'wait') return 'A code was just sent. Wait a minute before asking for another.';
+    if (code === 'limit') return 'Too many codes have been sent for this link.';
     return 'That didn\u2019t work — the code may be wrong, expired, or already used.';
   }
 }

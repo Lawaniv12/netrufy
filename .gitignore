@@ -62,3 +62,10 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# ASP.NET API
+api/**/bin/
+api/**/obj/
+api/**/App_Data/
+*.user
+.vs/

@@ -26,6 +26,29 @@ export const routes: Routes = [
     loadComponent: () => import('./features/apply/apply.component').then((m) => m.ApplyComponent),
   },
   {
+    path: 'pricing',
+    loadComponent: () => import('./features/pricing/pricing.component').then((m) => m.PricingComponent),
+  },
+  {
+    // A church signs up and starts its free trial.
+    path: 'start',
+    loadComponent: () => import('./features/start/start.component').then((m) => m.StartComponent),
+  },
+  {
+    path: 'setup',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () => import('./features/setup/setup.component').then((m) => m.SetupComponent),
+  },
+  {
+    // A church's own public pages: its directory, and its application form.
+    path: 'c/:slug',
+    loadComponent: () => import('./features/directory/directory.component').then((m) => m.DirectoryComponent),
+  },
+  {
+    path: 'c/:slug/apply',
+    loadComponent: () => import('./features/apply/apply.component').then((m) => m.ApplyComponent),
+  },
+  {
     // Public, account-free guarantor page. Deliberately outside the authGuard.
     path: 'g/:token',
     loadComponent: () => import('./features/guarantor/guarantor.component').then((m) => m.GuarantorComponent),

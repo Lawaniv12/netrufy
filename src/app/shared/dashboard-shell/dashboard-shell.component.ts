@@ -1,7 +1,9 @@
 ﻿import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { Component, inject, Input, signal, TemplateRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { SupabaseService } from '../../core/services/supabase.service';
+import { AuthService } from '../../core/services/auth.service';
+import { PlanBannerComponent } from '../plan-banner/plan-banner.component';
+import { IconComponent, IconName } from '../icon/icon.component';
 
 export interface DashboardNavItem {
   label: string;
@@ -15,13 +17,13 @@ export interface DashboardNavItem {
 @Component({
   selector: 'app-dashboard-shell',
   standalone: true,
-  imports: [CommonModule, RouterLink, NgTemplateOutlet],
+  imports: [CommonModule, RouterLink, NgTemplateOutlet, PlanBannerComponent, IconComponent],
   template: `
     <div class="dashboard-shell min-h-[calc(100vh-var(--topbar-height))] bg-netrust-paper text-netrust-ink">
       <aside [ngClass]="sidebarCollapsed() ? 'lg:w-16' : 'lg:w-64'" class="fixed bottom-0 left-0 top-[var(--topbar-height)] z-10 hidden border-r border-netrust-line bg-white transition-[width] duration-200 lg:flex lg:flex-col">
         <div class="border-b border-netrust-line px-5 py-5" [class.!px-3]="sidebarCollapsed()">
           @if (!sidebarCollapsed()) {
-            <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-netrust-muted">Workspace</p>
+            <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-netrust-muted">Workspace</p>
             <p class="mt-1 truncate text-sm font-semibold text-netrust-ink">{{ communityName }}</p>
           } @else {
             <p class="text-center text-sm font-extrabold text-netrust-green" [title]="communityName">{{ communityName.charAt(0) }}</p>
@@ -32,7 +34,7 @@ export interface DashboardNavItem {
           @for (item of workspaceNavItems; track item.label) {
             @if (item.divider) {
               @if (!sidebarCollapsed()) {
-                <p class="mb-1 mt-5 border-t border-netrust-line px-3 pt-4 text-[10px] font-extrabold uppercase tracking-[0.14em] text-netrust-muted">{{ item.label }}</p>
+                <p class="mb-1 mt-5 border-t border-netrust-line px-3 pt-4 text-[11px] font-extrabold uppercase tracking-[0.14em] text-netrust-muted">{{ item.label }}</p>
               } @else {
                 <div class="my-3 border-t border-netrust-line" aria-hidden="true"></div>
               }
@@ -47,11 +49,11 @@ export interface DashboardNavItem {
               class="relative flex min-h-10 items-center rounded-lg text-[13px] font-semibold transition-colors before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full"
             >
               @if (sidebarCollapsed()) {
-                <span aria-hidden="true" class="text-xs font-extrabold">{{ item.label.slice(0, 1) }}</span>
+                <app-icon [name]="navIcon(item.label)" [size]="18" />
               } @else {
-                <span>{{ item.label }}</span>
+                <span class="flex items-center gap-3"><app-icon [name]="navIcon(item.label)" [size]="17" class="opacity-80" />{{ item.label }}</span>
                 @if (item.badge) {
-                  <span class="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">{{ item.badge }}</span>
+                  <span class="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-500 ring-1 ring-slate-200">{{ item.badge }}</span>
                 }
               }
             </a>
@@ -62,6 +64,7 @@ export interface DashboardNavItem {
       </aside>
 
       <div [ngClass]="sidebarCollapsed() ? 'lg:pl-16' : 'lg:pl-64'">
+        <app-plan-banner />
         <header class="sticky top-[var(--topbar-height)] z-20 border-b border-netrust-line bg-white/90 backdrop-blur-xl">
           <div class="mx-auto max-w-[1600px] px-5 sm:px-7 lg:px-9">
             <div class="flex min-h-[104px] items-center justify-between gap-4 py-4">
@@ -70,7 +73,7 @@ export interface DashboardNavItem {
                   <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
                 <div class="min-w-0">
-                  <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-netrust-green">{{ badge }}</p>
+                  <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-netrust-green">{{ badge }}</p>
                   <h1 class="mt-1 truncate text-[26px] font-semibold tracking-tight text-netrust-ink sm:text-[30px]">{{ title }}</h1>
                   @if (subtitle) {
                     <p class="mt-1 text-sm text-netrust-muted">{{ subtitle }}</p>
@@ -85,10 +88,10 @@ export interface DashboardNavItem {
                   </div>
                 }
                 <div class="flex items-center gap-2.5 rounded-lg border border-netrust-line bg-white px-3 py-2">
-                  <div class="flex h-8 w-8 items-center justify-center rounded-full bg-netrust-paper text-xs font-bold text-netrust-green">{{ userInitials || initials(userName || supabase.profile()?.full_name || 'Member') }}</div>
+                  <div class="flex h-8 w-8 items-center justify-center rounded-full bg-netrust-paper text-xs font-bold text-netrust-green">{{ userInitials || initials(userName || auth.profile()?.full_name || 'Member') }}</div>
                   <div class="hidden text-left sm:block">
-                    <p class="text-xs font-semibold text-slate-700">{{ userName || supabase.profile()?.full_name || 'Member' }}</p>
-                    <p class="text-[10px] uppercase tracking-[0.12em] text-slate-500">{{ userRole || supabase.profile()?.role || 'Member' }}</p>
+                    <p class="text-xs font-semibold text-slate-700">{{ userName || auth.profile()?.full_name || 'Member' }}</p>
+                    <p class="text-xs text-slate-500">{{ formatRole(userRole || auth.profile()?.role || 'member') }}</p>
                   </div>
                 </div>
               </div>
@@ -120,7 +123,7 @@ export interface DashboardNavItem {
 })
 export class DashboardShellComponent {
   private readonly router = inject(Router);
-  readonly supabase = inject(SupabaseService);
+  readonly auth = inject(AuthService);
   readonly sidebarCollapsed = signal(false);
   @Input() title = 'Dashboard';
   @Input() subtitle = '';
@@ -132,19 +135,41 @@ export class DashboardShellComponent {
   @Input() navItems: DashboardNavItem[] = [];
   @Input() actions: TemplateRef<unknown> | null = null;
 
+  navIcon(label: string): IconName {
+    const l = label.toLowerCase();
+    if (l.includes('directory')) return 'search';
+    if (l.includes('profile')) return 'user';
+    if (l.includes('message')) return 'message';
+    if (l.includes('trust') || l.includes('moderation') || l.includes('safety')) return 'shield-check';
+    if (l.includes('unit') || l.includes('group')) return 'layers';
+    if (l.includes('admin')) return 'church';
+    if (l.includes('plan') || l.includes('billing')) return 'briefcase';
+    if (l.includes('member') || l.includes('application') || l.includes('people')) return 'users';
+    if (l.includes('invite')) return 'mail';
+    if (l.includes('activity') || l.includes('update')) return 'activity';
+    if (l.includes('link')) return 'link';
+    return 'compass';
+  }
+
+  /** community_admin → Community admin */
+  formatRole(role: string): string {
+    const text = role.replace(/_/g, ' ').trim();
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
   get workspaceNavItems(): DashboardNavItem[] {
-    const role = this.supabase.profile()?.role;
+    const role = this.auth.profile()?.role;
     const items: DashboardNavItem[] = [
       { label: 'Directory', route: '/directory' },
     ];
-    if (role === 'member' || role === 'community_admin') {
+    if ((role === 'member' || role === 'community_admin') && this.auth.hasMessaging()) {
       items.push({ label: 'Messages', route: '/messages' });
     }
     items.push(
       { label: 'My profile', route: '/profile' },
       { label: 'Trust', route: '/trust' },
     );
-    if (this.supabase.canAccessUnitAdmin()) items.push({ label: 'Unit admin', route: '/unit-admin' });
+    if (this.auth.canAccessUnitAdmin()) items.push({ label: 'Unit admin', route: '/unit-admin' });
     if (role === 'community_admin' || role === 'platform_admin') items.push({ label: 'Admin', route: '/admin' });
     if (this.navItems.length) items.push({ label: 'Page sections', route: '', divider: true }, ...this.navItems);
     return items;

@@ -1,16 +1,16 @@
 <main class="auth-experience">
   <section class="auth-story" aria-labelledby="story-title">
     <a class="auth-brand" routerLink="/" aria-label="Netrufy home">
-      <span class="auth-brand-mark" aria-hidden="true">n</span>
-      <span>Netrufy</span>
+      <app-logo tone="light" [size]="36" />
     </a>
 
     <div class="story-copy">
-      <h1 id="story-title">The right people are closer than you think.</h1>
-      <p>Find local services, skills and businesses.</p>
+      <h1 id="story-title">The right people are <span class="font-accent">closer</span> than you think.</h1>
+      <p>Find the skills, services and businesses within your church community.</p>
       <div class="community-signals" aria-label="Membership verification signals">
-        <span>Department / Unit</span>
-        <span>Homecell</span>
+        <span><app-icon name="layers" [size]="14" /> Units</span>
+        <span><app-icon name="home" [size]="14" /> Homecells</span>
+        <span><app-icon name="shield-check" [size]="14" /> Confirmed membership</span>
       </div>
     </div>
   </section>
@@ -18,7 +18,8 @@
   <section class="auth-panel" aria-labelledby="login-title">
     <div class="panel-content">
       @if (step() === 'sign-in') {
-        <h2 id="login-title">Welcome back.</h2>
+        <h2 id="login-title">Welcome back</h2>
+        <p class="panel-intro">Sign in to your Netrufy account.</p>
         <form (ngSubmit)="signIn()">
           <label>
             Email address
@@ -61,7 +62,7 @@
       @if (error()) { <p role="alert" class="auth-error">{{ error() }}</p> }
 
       <aside class="invite-note">
-        <span class="invite-mark" aria-hidden="true">↗</span>
+        <span class="invite-mark"><app-icon name="user-plus" [size]="18" /></span>
         <p><strong>New here?</strong><br />Apply to join a Unit. <a routerLink="/apply">Start an application</a></p>
       </aside>
     </div>

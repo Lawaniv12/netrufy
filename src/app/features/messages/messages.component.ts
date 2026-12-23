@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { SupabaseService } from '../../core/services/supabase.service';
+import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
+import { RealtimeService } from '../../core/services/realtime.service';
 import { DashboardShellComponent } from '../../shared/dashboard-shell/dashboard-shell.component';
 import { DirectConversation, DirectMessage, DirectMessageReport } from '../../core/models/models';
 
@@ -14,10 +16,11 @@ import { DirectConversation, DirectMessage, DirectMessageReport } from '../../co
   styleUrl: './messages.component.scss',
 })
 export class MessagesComponent implements OnDestroy {
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
+  private readonly realtime = inject(RealtimeService);
   private readonly route = inject(ActivatedRoute);
-  private inboxChannel: ReturnType<typeof this.supabase.client.channel> | null = null;
-  private messageChannel: ReturnType<typeof this.supabase.client.channel> | null = null;
+  private readonly unsubscribers: Array<() => void> = [];
   private handledRequestedConversation = false;
 
   readonly conversations = signal<DirectConversation[]>([]);
@@ -36,31 +39,30 @@ export class MessagesComponent implements OnDestroy {
 
   constructor() {
     void this.loadInbox();
-    const profileId = this.supabase.profile()?.id;
-    if (profileId) {
-      this.inboxChannel = this.supabase.client.channel(`direct-inbox-${profileId}`)
-        .on('postgres_changes', {
-          event: '*', schema: 'public', table: 'direct_conversations', filter: `requester_id=eq.${profileId}`,
-        }, () => void this.loadInbox())
-        .on('postgres_changes', {
-          event: '*', schema: 'public', table: 'direct_conversations', filter: `recipient_id=eq.${profileId}`,
-        }, () => void this.loadInbox())
-        .subscribe();
-    }
+    this.unsubscribers.push(
+      this.realtime.on('conversations_changed', () => void this.loadInbox()),
+      this.realtime.on('message_created', ({ conversation_id }) => {
+        if (conversation_id === this.selectedId()) void this.loadMessages();
+        else void this.loadInbox();
+      }),
+      this.realtime.on('reconnected', () => {
+        void this.loadInbox();
+        if (this.selectedId()) void this.loadMessages();
+      }),
+    );
   }
 
   ngOnDestroy() {
-    if (this.inboxChannel) void this.supabase.client.removeChannel(this.inboxChannel);
-    if (this.messageChannel) void this.supabase.client.removeChannel(this.messageChannel);
+    for (const unsubscribe of this.unsubscribers) unsubscribe();
   }
 
   get incomingRequests() {
-    const profileId = this.supabase.profile()?.id;
+    const profileId = this.auth.profile()?.id;
     return this.conversations().filter((item) => item.status === 'pending' && item.recipient_id === profileId);
   }
 
   get outgoingRequests() {
-    const profileId = this.supabase.profile()?.id;
+    const profileId = this.auth.profile()?.id;
     return this.conversations().filter((item) => item.status === 'pending' && item.requester_id === profileId);
   }
 
@@ -73,18 +75,18 @@ export class MessagesComponent implements OnDestroy {
   }
 
   get currentProfileId() {
-    return this.supabase.profile()?.id ?? '';
+    return this.auth.profile()?.id ?? '';
   }
 
   async loadInbox() {
     this.error.set(null);
-    const { data, error } = await this.supabase.client.rpc('my_direct_conversations');
+    const { data, error } = await this.api.get<DirectConversation[]>('/api/messages/conversations');
     this.loading.set(false);
     if (error) {
       this.error.set(error.message);
       return;
     }
-    this.conversations.set((data ?? []) as DirectConversation[]);
+    this.conversations.set(data ?? []);
     const requestedId = this.route.snapshot.queryParamMap.get('conversation');
     if (!this.handledRequestedConversation && requestedId) {
       this.handledRequestedConversation = true;
@@ -94,7 +96,6 @@ export class MessagesComponent implements OnDestroy {
     if (this.selectedId() && !this.conversations().some((item) => item.id === this.selectedId())) {
       this.selectedId.set(null);
       this.messages.set([]);
-      this.stopMessageSubscription();
     }
   }
 
@@ -106,44 +107,25 @@ export class MessagesComponent implements OnDestroy {
     this.reportOpen.set(false);
     this.messages.set([]);
     this.hasOlderMessages.set(false);
-    this.stopMessageSubscription();
     if (conversation.status !== 'accepted' || conversation.blocked_by_me || conversation.blocked_by_them) return;
-
-    this.messageChannel = this.supabase.client.channel(`direct-thread-${conversation.id}`)
-      .on('postgres_changes', {
-        event: 'INSERT', schema: 'public', table: 'direct_messages', filter: `conversation_id=eq.${conversation.id}`,
-      }, () => {
-        void this.loadMessages();
-        void this.loadInbox();
-      })
-      .subscribe();
     await this.loadMessages();
-  }
-
-  private stopMessageSubscription() {
-    if (this.messageChannel) void this.supabase.client.removeChannel(this.messageChannel);
-    this.messageChannel = null;
   }
 
   async loadMessages() {
     const conversation = this.selectedConversation;
     if (!conversation || conversation.status !== 'accepted') return;
     this.loadingMessages.set(true);
-    const { data, error } = await this.supabase.client.from('direct_messages')
-      .select('id, conversation_id, sender_id, body, created_at')
-      .eq('conversation_id', conversation.id)
-      .order('created_at', { ascending: false })
-      .limit(51);
+    const { data, error } = await this.api.get<DirectMessage[]>(`/api/messages/conversations/${conversation.id}/messages`, { limit: 51 });
     this.loadingMessages.set(false);
     if (error) {
       this.error.set(error.message);
       return;
     }
     if (this.selectedId() !== conversation.id) return;
-    const rows = (data ?? []) as DirectMessage[];
+    const rows = data ?? [];
     this.hasOlderMessages.set(rows.length > 50);
     this.messages.set(rows.slice(0, 50).reverse());
-    await this.supabase.client.rpc('mark_direct_conversation_read', { target_conversation: conversation.id });
+    await this.api.post(`/api/messages/conversations/${conversation.id}/read`);
     await this.loadInbox();
   }
 
@@ -152,19 +134,17 @@ export class MessagesComponent implements OnDestroy {
     const currentMessages = this.messages();
     if (!conversation || !currentMessages.length || !this.hasOlderMessages() || this.loadingMessages()) return;
     this.loadingMessages.set(true);
-    const { data, error } = await this.supabase.client.from('direct_messages')
-      .select('id, conversation_id, sender_id, body, created_at')
-      .eq('conversation_id', conversation.id)
-      .lt('created_at', currentMessages[0].created_at)
-      .order('created_at', { ascending: false })
-      .limit(51);
+    const { data, error } = await this.api.get<DirectMessage[]>(`/api/messages/conversations/${conversation.id}/messages`, {
+      before: currentMessages[0].created_at,
+      limit: 51,
+    });
     this.loadingMessages.set(false);
     if (error) {
       this.error.set(error.message);
       return;
     }
     if (this.selectedId() !== conversation.id) return;
-    const rows = (data ?? []) as DirectMessage[];
+    const rows = data ?? [];
     this.hasOlderMessages.set(rows.length > 50);
     this.messages.set([...rows.slice(0, 50).reverse(), ...this.messages()]);
   }
@@ -172,7 +152,6 @@ export class MessagesComponent implements OnDestroy {
   backToInbox() {
     this.selectedId.set(null);
     this.messages.set([]);
-    this.stopMessageSubscription();
   }
 
   async sendMessage() {
@@ -181,11 +160,7 @@ export class MessagesComponent implements OnDestroy {
     if (!conversation || conversation.status !== 'accepted' || !body || body.length > 2000 || this.sending()) return;
     this.error.set(null);
     this.sending.set(true);
-    const { error } = await this.supabase.client.from('direct_messages').insert({
-      conversation_id: conversation.id,
-      sender_id: this.currentProfileId,
-      body,
-    });
+    const { error } = await this.api.post(`/api/messages/conversations/${conversation.id}/messages`, { body });
     this.sending.set(false);
     if (error) {
       this.error.set(error.message);
@@ -197,10 +172,7 @@ export class MessagesComponent implements OnDestroy {
 
   async respondToRequest(conversation: DirectConversation, acceptRequest: boolean) {
     this.error.set(null);
-    const { error } = await this.supabase.client.rpc('respond_direct_message_request', {
-      target_conversation: conversation.id,
-      accept_request: acceptRequest,
-    });
+    const { error } = await this.api.post(`/api/messages/conversations/${conversation.id}/respond`, { accept: acceptRequest });
     if (error) {
       this.error.set(error.message);
       return;
@@ -217,9 +189,7 @@ export class MessagesComponent implements OnDestroy {
 
   async cancelRequest(conversation: DirectConversation) {
     this.error.set(null);
-    const { error } = await this.supabase.client.rpc('cancel_direct_message_request', {
-      target_conversation: conversation.id,
-    });
+    const { error } = await this.api.post(`/api/messages/conversations/${conversation.id}/cancel`);
     if (error) {
       this.error.set(error.message);
       return;
@@ -232,10 +202,7 @@ export class MessagesComponent implements OnDestroy {
   async toggleBlock(conversation: DirectConversation) {
     const shouldBlock = !conversation.blocked_by_me;
     this.error.set(null);
-    const { error } = await this.supabase.client.rpc('set_direct_message_block', {
-      target_conversation: conversation.id,
-      should_block: shouldBlock,
-    });
+    const { error } = await this.api.post(`/api/messages/conversations/${conversation.id}/block`, { block: shouldBlock });
     if (error) {
       this.error.set(error.message);
       return;
@@ -246,9 +213,7 @@ export class MessagesComponent implements OnDestroy {
 
   async reportConversation(conversation: DirectConversation) {
     this.error.set(null);
-    const { error } = await this.supabase.client.from('direct_message_reports').insert({
-      conversation_id: conversation.id,
-      reporter_id: this.currentProfileId,
+    const { error } = await this.api.post(`/api/messages/conversations/${conversation.id}/report`, {
       reason: this.reportReason(),
       details: this.reportDetails().trim() || null,
     });

@@ -1,0 +1,76 @@
+<main class="min-h-screen bg-netrust-paper text-netrust-ink">
+  <section class="mx-auto w-full max-w-[1160px] px-6 pb-6 pt-14 sm:px-8 sm:pt-20">
+    <p class="text-[11px] font-extrabold tracking-[0.16em] text-netrust-green">NETRUFY FOR CHURCHES</p>
+    <h1 class="mt-3 max-w-3xl font-display text-4xl leading-tight sm:text-5xl">A member directory for your whole church, run by your unit heads.</h1>
+    <p class="mt-4 max-w-2xl text-sm leading-6 text-netrust-muted sm:text-base sm:leading-7">
+      Members find each other's skills and services. Unit heads approve who joins. You choose what the public can see.
+      @if (catalog(); as c) { Try it free for {{ c.trial_days }} days, with no card needed. }
+    </p>
+
+    <div class="mt-8 inline-flex rounded-md border border-netrust-line bg-white p-1" role="group" aria-label="Billing period">
+      <button type="button" class="!min-h-9 !rounded !px-4 !py-1.5 !text-xs !shadow-none hover:!translate-y-0"
+        [class]="billing() === 'monthly' ? '' : '!border-transparent !bg-transparent !text-netrust-muted hover:!bg-netrust-paper'"
+        [attr.aria-pressed]="billing() === 'monthly'" (click)="billing.set('monthly')">Monthly</button>
+      <button type="button" class="!min-h-9 !rounded !px-4 !py-1.5 !text-xs !shadow-none hover:!translate-y-0"
+        [class]="billing() === 'annual' ? '' : '!border-transparent !bg-transparent !text-netrust-muted hover:!bg-netrust-paper'"
+        [attr.aria-pressed]="billing() === 'annual'" (click)="billing.set('annual')">Yearly · 2 months free</button>
+    </div>
+  </section>
+
+  <section class="mx-auto w-full max-w-[1160px] px-6 pb-16 sm:px-8">
+    @if (error()) {
+      <p class="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-900">{{ error() }}</p>
+    } @else if (!catalog()) {
+      <p class="text-sm text-netrust-muted">Loading plans…</p>
+    } @else {
+      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        @for (plan of catalog()!.plans; track plan.code) {
+          <article class="flex flex-col rounded-lg border bg-white p-6"
+            [class]="isPopular(plan) ? 'border-netrust-green shadow-[0_8px_24px_rgba(31,96,71,0.12)]' : 'border-netrust-line'">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-extrabold">{{ plan.name }}</h2>
+              @if (isPopular(plan)) {
+                <span class="rounded-sm bg-netrust-lime px-2 py-1 text-[11px] font-extrabold tracking-wider text-brand">TRIAL PLAN</span>
+              }
+            </div>
+            <p class="mt-4 min-h-[56px]">
+              @if (price(plan); as amount) {
+                <span class="font-display text-4xl">{{ amount }}</span>
+                <span class="text-xs text-netrust-muted"> / {{ billing() === 'annual' ? 'year' : 'month' }}</span>
+              } @else {
+                <span class="font-display text-3xl">Custom</span>
+                <span class="block text-xs text-netrust-muted">For several branches. Start a trial and we'll set it up with you.</span>
+              }
+            </p>
+            <ul class="mt-5 flex flex-1 flex-col gap-2.5 p-0 text-sm" role="list">
+              @for (feature of features(plan); track feature) {
+                <li class="flex gap-2 leading-5"><span class="text-netrust-green" aria-hidden="true">✓</span>{{ feature }}</li>
+              }
+            </ul>
+            @if (price(plan)) {
+              <a [routerLink]="['/start']" [queryParams]="{ plan: plan.code }"
+                class="mt-6 inline-flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-bold no-underline"
+                [class]="isPopular(plan) ? 'border-netrust-green bg-netrust-green text-white hover:bg-[#164a36]' : 'border-netrust-line text-netrust-green hover:border-netrust-green'">
+                Start free trial
+              </a>
+            } @else {
+              <a [routerLink]="['/start']" [queryParams]="{ plan: plan.code }"
+                class="mt-6 inline-flex min-h-11 items-center justify-center rounded-md border border-netrust-line px-4 text-sm font-bold text-netrust-green no-underline hover:border-netrust-green">
+                Start free trial
+              </a>
+            }
+          </article>
+        }
+      </div>
+
+      <div class="mt-10 grid gap-6 border-t border-netrust-line pt-8 text-sm leading-6 text-netrust-muted md:grid-cols-3">
+        <p><strong class="block text-netrust-ink">Every trial starts on {{ trialPlanName() }}</strong>
+          You get {{ catalog()!.trial_days }} days with everything on the {{ trialPlanName() }} plan. Choose your plan before the trial ends.</p>
+        <p><strong class="block text-netrust-ink">If a payment is missed</strong>
+          Everything keeps working for {{ catalog()!.grace_days }} more days. After that your directory becomes read-only until you pay. Nothing is deleted.</p>
+        <p><strong class="block text-netrust-ink">Pay in naira</strong>
+          Card, bank transfer or USSD through Paystack. Yearly plans cost the same as 10 months.</p>
+      </div>
+    }
+  </section>
+</main>

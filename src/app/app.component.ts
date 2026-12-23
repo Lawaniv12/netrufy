@@ -1,19 +1,25 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { SupabaseService } from './core/services/supabase.service';
+import { AuthService } from './core/services/auth.service';
+import { RealtimeService } from './core/services/realtime.service';
+import { PlanBannerComponent } from './shared/plan-banner/plan-banner.component';
+import { LogoComponent } from './shared/logo/logo.component';
+import { IconComponent } from './shared/icon/icon.component';
 
 const INACTIVITY_TIMEOUT_MS = 20 * 60 * 1000;
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, PlanBannerComponent, LogoComponent, IconComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
-  protected readonly supabase = inject(SupabaseService);
+  protected readonly auth = inject(AuthService);
+  // Created here so live updates connect as soon as someone signs in.
+  private readonly realtime = inject(RealtimeService);
   protected readonly mobileMenuOpen = signal(false);
   protected readonly navigationLoading = signal(false);
   private readonly router = inject(Router);
@@ -51,7 +57,7 @@ export class AppComponent {
   }
 
   private readonly onUserActivity = () => {
-    if (!this.supabase.isAuthed()) {
+    if (!this.auth.isAuthed()) {
       this.clearInactivityTimer();
       return;
     }
@@ -74,7 +80,7 @@ export class AppComponent {
   }
 
   private resetInactivityTimer() {
-    if (!this.supabase.isAuthed()) {
+    if (!this.auth.isAuthed()) {
       this.clearInactivityTimer();
       return;
     }
@@ -106,8 +112,8 @@ export class AppComponent {
     this.closeMobileMenu();
     this.clearInactivityTimer();
 
-    if (this.supabase.isAuthed()) {
-      await this.supabase.signOut();
+    if (this.auth.isAuthed()) {
+      await this.auth.signOut();
     }
 
     await this.router.navigate(['/']);

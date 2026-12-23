@@ -4,7 +4,7 @@
   @if (error()) { <p role="alert" class="mb-4 border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{{ error() }}</p> }
   @if (status()) { <p role="status" class="mb-4 border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{{ status() }}</p> }
 
-  <div class="messages-layout grid min-h-[65vh] overflow-hidden border border-netrust-line bg-white md:grid-cols-[300px_minmax(0,1fr)]">
+  <div class="messages-layout grid min-h-[65vh] overflow-hidden rounded-3xl border border-netrust-line bg-white shadow-lg md:grid-cols-[300px_minmax(0,1fr)]">
     <aside class="inbox-panel border-b border-netrust-line md:border-b-0 md:border-r" [class.mobile-hidden]="selectedId() !== null" aria-label="Message inbox">
       @if (loading()) {
         <p class="p-5 text-sm text-netrust-muted">Loading messages…</p>
@@ -122,7 +122,7 @@
               <article class="message-row" [class.message-mine]="message.sender_id === currentProfileId">
                 <div class="message-bubble" [class.message-bubble-mine]="message.sender_id === currentProfileId">
                   <p class="whitespace-pre-wrap break-words text-sm leading-5">{{ message.body }}</p>
-                  <time class="mt-1 block text-right text-[10px] opacity-70" [attr.datetime]="message.created_at">{{ messageTime(message.created_at) }}</time>
+                  <time class="mt-1 block text-right text-[11px] opacity-70" [attr.datetime]="message.created_at">{{ messageTime(message.created_at) }}</time>
                 </div>
               </article>
             } @empty {
@@ -135,7 +135,7 @@
               <textarea id="message-draft" name="draft" [ngModel]="draft()" (ngModelChange)="draft.set($event)" maxlength="2000" rows="2" placeholder="Write a message…" class="!min-h-12 flex-1 resize-none !text-sm"></textarea>
               <button type="submit" [disabled]="sending() || !draft().trim() || draft().length > 2000" class="!min-h-12 !w-auto !px-4">{{ sending() ? 'Sending…' : 'Send' }}</button>
             </div>
-            <p class="mt-1 text-right text-[10px] text-netrust-muted">{{ draft().length }}/2000</p>
+            <p class="mt-1 text-right text-[11px] text-netrust-muted">{{ draft().length }}/2000</p>
           </form>
         }
       } @else {

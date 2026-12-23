@@ -18,7 +18,7 @@ export interface ModerationQueueItem {
     <section class="dashboard-card rounded-lg border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(23,37,31,0.045)]">
       <div class="mb-4 flex items-center justify-between gap-3">
         <div>
-          <p class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Moderation</p>
+          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Moderation</p>
           <h2 class="mt-1 text-xl font-semibold tracking-tight text-slate-900">Trust & safety queue</h2>
         </div>
       </div>
@@ -29,7 +29,7 @@ export interface ModerationQueueItem {
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="text-sm font-semibold text-slate-800">{{ item.title }}</p>
-                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold"
                   [ngClass]="{
                     'bg-netrust-paper text-netrust-green': item.severity === 'low',
                     'bg-[#fff4df] text-[#8b5a0b]': item.severity === 'medium',
@@ -41,8 +41,8 @@ export interface ModerationQueueItem {
               <p class="mt-1 text-sm text-slate-500">{{ item.detail }}</p>
             </div>
             <div class="flex items-center gap-2">
-              <span class="rounded-full bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ item.status }}</span>
-              <span class="text-[10px] uppercase tracking-[0.12em] text-slate-400">{{ item.updatedAt }}</span>
+              <span class="rounded-full bg-white px-2 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ item.status }}</span>
+              <span class="text-[11px] uppercase tracking-[0.12em] text-slate-400">{{ item.updatedAt }}</span>
             </div>
           </div>
         }

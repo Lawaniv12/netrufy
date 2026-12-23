@@ -1,27 +1,35 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { SiteFooterComponent } from '../../shared/site-footer/site-footer.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { SupabaseService } from '../../core/services/supabase.service';
-import { ProfileLink, PublicDirectoryProfile } from '../../core/models/models';
+import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
+import { ProfileLink, PublicChurch, PublicDirectoryProfile } from '../../core/models/models';
 
 type ExploreView = 'people' | 'services' | 'skills';
 
 /**
- * Lists `directory_profiles` — a masked view where visibility is already applied
- * by Postgres (see supabase/migrations/0002_rls.sql). No client-side filtering
- * of sensitive fields happens or should happen here.
+ * The directory. The API decides what each viewer may see: fellow members of the viewer's church get the fields
+ * those members share with the church; everyone else gets a limited card (first name + last initial, photo,
+ * occupation, church) with no way to make contact. No client-side filtering of sensitive fields happens here.
  */
 @Component({
   selector: 'app-directory',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IconComponent, SiteFooterComponent],
+  styleUrl: './directory.component.scss',
   templateUrl: './directory.component.html',
 })
 export class DirectoryComponent {
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly demoMode = false;
+  /** Set on a church's own page (/c/:slug): the directory then shows only that church. */
+  readonly churchSlug = this.route.snapshot.paramMap.get('slug');
+  readonly church = signal<PublicChurch | null>(null);
 
   readonly people = signal<PublicDirectoryProfile[]>([]);
   readonly loading = signal(true);
@@ -45,13 +53,19 @@ export class DirectoryComponent {
   async load() {
     this.loading.set(true);
     this.error.set(null);
-    const { data, error } = await this.supabase.client
-      .from('public_directory_profiles')
-      .select('*')
-      .order('full_name');
+    if (this.churchSlug && !this.church()) {
+      const { data: church, error: churchError } = await this.api.get<PublicChurch>(`/api/churches/${encodeURIComponent(this.churchSlug)}`);
+      if (churchError) {
+        this.loading.set(false);
+        this.error.set(churchError.status === 404 ? "We couldn't find that church. Check the link and try again." : churchError.message);
+        return;
+      }
+      this.church.set(church);
+    }
+    const { data, error } = await this.api.get<PublicDirectoryProfile[]>('/api/directory', { church: this.churchSlug });
     this.loading.set(false);
     if (error) { this.error.set(error.message); return; }
-    this.people.set((data ?? []) as PublicDirectoryProfile[]);
+    this.people.set(data ?? []);
   }
 
   get filtered() {
@@ -100,9 +114,9 @@ export class DirectoryComponent {
     this.contactPhone.set(null);
     this.contactMessage.set(null);
     this.messageRequestMessage.set(null);
+    if (profile.limited) return; // links and contact are only for fellow members of the same church
     this.detailsLoading.set(true);
-    const { data, error } = await this.supabase.client.from('public_profile_links')
-      .select('id, profile_id, kind, url').eq('profile_id', profile.id);
+    const { data, error } = await this.api.get<ProfileLink[]>(`/api/directory/${profile.id}/links`);
     this.detailsLoading.set(false);
     if (error) {
       this.contactMessage.set('Some profile details could not be loaded.');
@@ -120,31 +134,36 @@ export class DirectoryComponent {
   async revealProfileContact(profileId: string) {
     if (!this.isAuthed) return;
     this.contactMessage.set(null);
-    const { data, error } = await this.supabase.client.rpc('reveal_contact', { p_profile: profileId });
-    if (error || !data) {
+    const { data, error } = await this.api.post<{ phone: string | null }>(`/api/directory/${profileId}/contact`);
+    if (error || !data?.phone) {
       this.contactMessage.set('This member has not shared their phone number.');
       return;
     }
-    this.contactPhone.set(data as string);
+    this.contactPhone.set(data.phone);
   }
 
   async requestMessage(profileId: string) {
     this.messageRequestMessage.set(null);
     this.messageRequestBusy.set(true);
-    const { data, error } = await this.supabase.client.rpc('request_direct_message', { target_profile: profileId });
+    const { data, error } = await this.api.post<{ id: string }>('/api/messages/conversations', { target_profile: profileId });
     this.messageRequestBusy.set(false);
-    if (error) {
-      this.messageRequestMessage.set(error.message);
+    if (error || !data) {
+      this.messageRequestMessage.set(error?.message ?? 'Could not send the chat request.');
       return;
     }
-    await this.router.navigate(['/messages'], { queryParams: { conversation: data } });
+    await this.router.navigate(['/messages'], { queryParams: { conversation: data.id } });
   }
 
   get isAuthed() {
-    return this.supabase.isAuthed();
+    return this.auth.isAuthed();
   }
-  canStartChat(profileId: string) {
-    return this.isAuthed && this.supabase.profile()?.role === 'member' && this.supabase.profile()?.id !== profileId;
+  /** Only fellow members of the same church may reveal contact details. */
+  canContact(profile: PublicDirectoryProfile) {
+    return this.isAuthed && !profile.limited && this.auth.profile()?.community_id === profile.community_id;
+  }
+  canStartChat(profile: PublicDirectoryProfile) {
+    return this.canContact(profile) && this.auth.hasMessaging()
+      && this.auth.profile()?.role === 'member' && this.auth.profile()?.id !== profile.id;
   }
   profileLinkLabel(kind: ProfileLink['kind']) {
     return ({ portfolio: 'Portfolio', linkedin: 'LinkedIn', github: 'GitHub', website: 'Website', other: 'Other link' })[kind];

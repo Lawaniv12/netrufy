@@ -8,7 +8,7 @@
     @if (activeTab() === 'details') {
       <section id="details" class="max-w-3xl scroll-mt-48" aria-labelledby="details-heading">
         <div class="mb-5"><h2 id="details-heading" class="font-display text-2xl">Profile details</h2><p class="mt-1 text-sm text-netrust-muted">Share the information people need to recognize what you do.</p></div>
-        <form (ngSubmit)="save()" class="grid gap-4 sm:grid-cols-2">
+        <form (ngSubmit)="save()" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5 text-xs font-bold sm:col-span-2">Profile photo
             <span class="flex items-center gap-4 py-2">
               @if (profile()!.photo_url) {
@@ -86,7 +86,7 @@
             }
           </ul>
         } @else { <p class="border-y border-netrust-line py-5 text-sm text-netrust-muted">No links added yet.</p> }
-        <form (ngSubmit)="addLink()" class="grid gap-4 sm:grid-cols-[180px_1fr_auto] sm:items-end">
+        <form (ngSubmit)="addLink()" class="grid grid-cols-1 gap-4 sm:grid-cols-[180px_1fr_auto] sm:items-end">
           <label class="flex flex-col gap-1.5 text-xs font-bold">Type
             <select name="linkKind" [(ngModel)]="linkKind" class="min-h-11 border border-netrust-line bg-white px-3 text-sm font-normal"><option value="portfolio">Portfolio</option><option value="linkedin">LinkedIn</option><option value="github">GitHub</option><option value="website">Website</option><option value="other">Other</option></select>
           </label>

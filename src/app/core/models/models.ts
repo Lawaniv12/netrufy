@@ -38,6 +38,8 @@ export interface PublicDirectoryProfile {
     statement: string;
     responded_at: string;
   }> | null;
+  /** True for people outside the viewer's church: only first name + last initial, photo, occupation and church. */
+  limited: boolean;
 }
 
 export interface CommunityGroup {
@@ -161,4 +163,75 @@ export interface Testimonial {
   image_path: string | null;
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
+}
+/** A plan from the catalog (api/Netrufy.Api/Services/Billing.cs). Null limits mean unlimited. */
+export interface Plan {
+  code: 'starter' | 'growth' | 'church' | 'multi_branch';
+  name: string;
+  max_units: number | null;
+  max_home_cells: number | null;
+  max_members: number | null;
+  messaging: boolean;
+  references: boolean;
+  sms_per_month: number | null;
+  monthly_price_naira: number | null;
+  annual_price_naira: number | null;
+}
+
+export type AccessState = 'trial' | 'active' | 'grace' | 'read_only' | 'archived';
+
+/** The signed-in member's church: its plan, where it stands with payment, and what it uses. */
+export interface SubscriptionSummary {
+  plan: Plan;
+  status: 'trialing' | 'active' | 'cancelled' | 'comped' | null;
+  state: AccessState;
+  can_write: boolean;
+  access_ends_at: string | null;
+  grace_ends_at: string | null;
+  archives_at: string | null;
+  days_left: number | null;
+  usage: { units: number; home_cells: number; members: number; sms_this_month: number };
+}
+
+/** The signed-in person's church, from /api/auth/me. */
+export interface MyChurch {
+  id: string;
+  name: string;
+  slug: string;
+  setup_completed: boolean;
+}
+
+/** A church's public page, from /api/churches/{slug}. */
+export interface PublicChurch {
+  id: string;
+  name: string;
+  slug: string;
+  accepting_applications: boolean;
+  units: { id: string; name: string }[];
+}
+
+/** The /api/plans catalog. */
+export interface PlanCatalog {
+  plans: Plan[];
+  trial_plan: Plan['code'];
+  trial_days: number;
+  grace_days: number;
+}
+
+/** What a church admin works through on /setup. */
+export interface ChurchSetup {
+  church: { id: string; name: string; slug: string; setup_completed_at: string | null };
+  public_url: string;
+  apply_url: string;
+  subscription: SubscriptionSummary;
+  units: SetupUnit[];
+}
+
+export interface SetupUnit {
+  id: string;
+  name: string;
+  kind: 'unit' | 'home_cell';
+  member_count: number;
+  leaders: { profile_id: string; full_name: string }[];
+  pending_heads: { invite_id: string; full_name: string; email: string; expires_at: string }[];
 }

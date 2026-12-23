@@ -8,7 +8,9 @@
     <a routerLink="/login">Sign in</a>
   } @else {
   <h1>Join {{ communityName() || 'your group' }}</h1>
-  @if (groupName()) { <p class="muted">You were invited to {{ groupName() }}.</p> }
+  @if (groupName()) {
+    <p class="muted">{{ asHead() ? 'You have been named head of ' + groupName() + '. Create your account to accept.' : 'You were invited to ' + groupName() + '.' }}</p>
+  }
 
   @if (!isAuthed) {
     @if (awaitingConfirmation()) {

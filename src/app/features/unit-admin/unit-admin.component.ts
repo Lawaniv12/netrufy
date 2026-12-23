@@ -3,7 +3,9 @@ import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { SupabaseService } from '../../core/services/supabase.service';
+import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
+import { RealtimeService } from '../../core/services/realtime.service';
 import { DashboardShellComponent, DashboardNavItem } from '../../shared/dashboard-shell/dashboard-shell.component';
 import { StatCardComponent, StatCardTone } from '../../shared/stat-card/stat-card.component';
 import { ActivityFeedComponent, ActivityItem } from '../../shared/activity-feed/activity-feed.component';
@@ -20,7 +22,6 @@ interface UnitApplication {
   bio: string | null;
   skills: string[];
   services: string[];
-  photo_path: string;
   created_at: string;
   photo_url?: string;
 }
@@ -53,11 +54,13 @@ type UnitAdminTab = 'applications' | 'members';
   templateUrl: './unit-admin.component.html',
 })
 export class UnitAdminComponent implements OnDestroy {
-  readonly supabase = inject(SupabaseService);
+  readonly auth = inject(AuthService);
+  private readonly api = inject(ApiService);
+  private readonly realtime = inject(RealtimeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fragmentSubscription: Subscription;
-  private channel: ReturnType<typeof this.supabase.client.channel> | null = null;
+  private readonly unsubscribers: Array<() => void> = [];
   readonly applications = signal<UnitApplication[]>([]);
   readonly approvedApplications = signal<ApprovedApplication[]>([]);
   readonly members = signal<UnitMember[]>([]);
@@ -102,17 +105,18 @@ export class UnitAdminComponent implements OnDestroy {
       }
     });
     void this.load();
-    this.channel = this.supabase.client.channel('unit-application-notifications')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'membership_applications' }, () => {
+    this.unsubscribers.push(
+      this.realtime.on('application_created', () => {
         this.status.set('A new membership application arrived.');
         void this.load();
-      })
-      .subscribe();
+      }),
+      this.realtime.on('reconnected', () => void this.load()),
+    );
   }
 
   ngOnDestroy() {
     this.fragmentSubscription.unsubscribe();
-    if (this.channel) void this.supabase.client.removeChannel(this.channel);
+    for (const unsubscribe of this.unsubscribers) unsubscribe();
   }
 
   setActiveTab(tab: UnitAdminTab) {
@@ -133,24 +137,23 @@ export class UnitAdminComponent implements OnDestroy {
   async load() {
     this.loading.set(true);
     this.error.set(null);
-    const [{ data: applications, error: applicationError }, { data: members, error: memberError }, { data: activityApplications }, { data: approvedApplications }] = await Promise.all([
-      this.supabase.client.from('unit_application_queue').select('*').order('created_at', { ascending: true }),
-      this.supabase.client.from('unit_member_roster').select('*').order('full_name'),
-      this.supabase.client.from('membership_applications').select('id, full_name, status, created_at, reviewed_at').order('created_at', { ascending: false }).limit(20),
-      this.supabase.client.from('membership_applications').select('id, full_name, email, reviewed_at').eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(20),
-    ]);
-    if (applicationError || memberError) {
-      this.error.set('Could not load Unit administration data. Check that migration 0005 has been applied.');
+    const { data, error } = await this.api.get<{
+      queue: UnitApplication[];
+      roster: UnitMember[];
+      recent_applications: Array<{ id: string; full_name: string; status: 'pending' | 'approved' | 'rejected'; created_at: string; reviewed_at: string | null }>;
+      approved_applications: ApprovedApplication[];
+    }>('/api/unit-admin');
+    if (error || !data) {
+      this.error.set(error?.message ?? 'Could not load Unit administration data.');
       this.loading.set(false);
       return;
     }
-    const rows = (applications ?? []) as UnitApplication[];
-    const withPhotos = await Promise.all(rows.map(async (application) => {
-      const { data } = await this.supabase.client.storage.from('applications').createSignedUrl(application.photo_path, 300);
-      return { ...application, photo_url: data?.signedUrl };
-    }));
+    // Photo links are signed by the API and expire after five minutes.
+    const withPhotos = data.queue;
+    const members = data.roster;
+    const activityApplications = data.recent_applications;
     this.applications.set(withPhotos);
-    this.approvedApplications.set((approvedApplications ?? []) as ApprovedApplication[]);
+    this.approvedApplications.set(data.approved_applications);
     const resolvedMembers = (members ?? []) as UnitMember[];
     this.members.set(resolvedMembers);
     const monthStart = new Date();
@@ -190,14 +193,12 @@ export class UnitAdminComponent implements OnDestroy {
     this.status.set(null);
     this.inviteUrl.set(null);
     this.processingId.set(application.id);
-    const { data, error } = await this.supabase.invoke<{ ok: boolean; inviteUrl?: string }>('review-membership-application', {
-      applicationId: application.id,
-      decision,
-    });
+    const { data, error } = await this.api.post<{ ok: boolean; invite_url?: string }>(
+      `/api/unit-admin/applications/${application.id}/review`, { decision });
     this.processingId.set(null);
     if (error) { this.error.set(error.message); return; }
-    if (decision === 'approve' && data?.inviteUrl) {
-      this.inviteUrl.set(data.inviteUrl);
+    if (decision === 'approve' && data?.invite_url) {
+      this.inviteUrl.set(data.invite_url);
       this.status.set('Approved. A signup invitation is ready for this applicant.');
     } else {
       this.status.set('Application rejected.');
@@ -207,11 +208,10 @@ export class UnitAdminComponent implements OnDestroy {
 
   async deactivateMember(member: UnitMember) {
     this.error.set(null);
-    const { error } = await this.supabase.client.from('memberships')
-      .update({ status: 'rejected' })
-      .eq('profile_id', member.profile_id)
-      .eq('unit_id', member.unit_id)
-      .eq('status', 'verified');
+    const { error } = await this.api.post('/api/unit-admin/members/deactivate', {
+      profile_id: member.profile_id,
+      unit_id: member.unit_id,
+    });
     if (error) { this.error.set(error.message); return; }
     this.status.set(`${member.full_name} is no longer listed in ${member.unit_name}.`);
     await this.load();
@@ -222,25 +222,15 @@ export class UnitAdminComponent implements OnDestroy {
     this.status.set(null);
     this.inviteUrl.set(null);
     this.processingId.set(application.id);
-    const { data, error } = await this.supabase.invoke<{ ok: boolean; inviteUrl?: string }>('review-membership-application', {
-      applicationId: application.id,
-      action: 'reissue',
-    });
+    const { data, error } = await this.api.post<{ ok: boolean; invite_url?: string }>(
+      `/api/unit-admin/applications/${application.id}/reissue-invite`);
     this.processingId.set(null);
-    if (error) {
-      const context = (error as Error & { context?: unknown }).context;
-      if (context instanceof Response) {
-        const body = await context.clone().json().catch(() => null) as { error?: unknown } | null;
-        this.error.set(typeof body?.error === 'string' ? body.error : error.message);
-      } else {
-        this.error.set(error.message);
-      }
-      return;
-    }
-    if (!data?.inviteUrl) { this.error.set('Could not create a new invitation link.'); return; }
-    this.inviteUrl.set(data.inviteUrl);
+    if (error) { this.error.set(error.message); return; }
+    if (!data?.invite_url) { this.error.set('Could not create a new invitation link.'); return; }
+    this.inviteUrl.set(data.invite_url);
     this.status.set(`A fresh invitation link is ready for ${application.full_name}. The previous link has been replaced.`);
   }
+
 
   async copyInvite() {
     if (!this.inviteUrl()) return;

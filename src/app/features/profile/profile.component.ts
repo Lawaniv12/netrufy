@@ -2,7 +2,8 @@ import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { SupabaseService } from '../../core/services/supabase.service';
+import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { DashboardNavItem, DashboardShellComponent } from '../../shared/dashboard-shell/dashboard-shell.component';
 import { MyProfile, ProfileLink, Visibility } from '../../core/models/models';
 import { compressProfileImage } from '../../core/utils/image-compression';
@@ -36,7 +37,8 @@ type ProfileTab = 'details' | 'privacy' | 'links';
   templateUrl: './profile.component.html',
 })
 export class ProfileComponent implements OnDestroy {
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fragmentSubscription: Subscription;
@@ -48,7 +50,7 @@ export class ProfileComponent implements OnDestroy {
     { label: 'Privacy', route: '/profile', fragment: 'privacy' },
     { label: 'Links', route: '/profile', fragment: 'links' },
   ];
-  readonly profile = signal<MyProfile | null>(this.supabase.profile());
+  readonly profile = signal<MyProfile | null>(this.auth.profile());
   readonly saving = signal(false);
   readonly savedAt = signal<Date | null>(null);
   readonly error = signal<string | null>(null);
@@ -66,7 +68,7 @@ export class ProfileComponent implements OnDestroy {
     this.fragmentSubscription = this.route.fragment.subscribe((fragment) => {
       this.activeTab.set(fragment === 'privacy' || fragment === 'links' ? fragment : 'details');
     });
-    const p = this.supabase.profile();
+    const p = this.auth.profile();
     if (p) {
       this.skillsText.set((p.skills ?? []).join(', '));
       this.servicesText.set((p.services ?? []).join(', '));
@@ -84,9 +86,8 @@ export class ProfileComponent implements OnDestroy {
   }
 
   async loadLinks(profileId: string) {
-    const { data } = await this.supabase.client.from('profile_links')
-      .select('id, kind, url').eq('profile_id', profileId).order('created_at');
-    this.links.set((data ?? []) as ProfileLink[]);
+    const { data } = await this.api.get<ProfileLink[]>('/api/profile/links');
+    this.links.set(data ?? []);
   }
 
   async addLink() {
@@ -101,12 +102,7 @@ export class ProfileComponent implements OnDestroy {
     }
     this.linksBusy.set(true);
     this.linksError.set(null);
-    const { error } = await this.supabase.client.from('profile_links').insert({
-      profile_id: p.id,
-      community_id: p.community_id,
-      kind: this.linkKind(),
-      url,
-    });
+    const { error } = await this.api.post('/api/profile/links', { kind: this.linkKind(), url });
     this.linksBusy.set(false);
     if (error) { this.linksError.set(error.message); return; }
     this.linkUrl.set('');
@@ -116,7 +112,7 @@ export class ProfileComponent implements OnDestroy {
   async removeLink(linkId: string) {
     const p = this.profile();
     if (!p) return;
-    const { error } = await this.supabase.client.from('profile_links').delete().eq('id', linkId);
+    const { error } = await this.api.delete(`/api/profile/links/${linkId}`);
     if (error) { this.linksError.set(error.message); return; }
     await this.loadLinks(p.id);
   }
@@ -140,17 +136,13 @@ export class ProfileComponent implements OnDestroy {
     this.photoBusy.set(true);
     try {
       const compressed = await compressProfileImage(file);
-      const path = `${p.id}/profile.jpg`;
-      const { error: uploadError } = await this.supabase.client.storage.from('member-photos').upload(path, compressed, {
-        contentType: 'image/jpeg',
-        upsert: true,
-      });
-      if (uploadError) throw new Error(`Photo storage rejected the upload: ${uploadError.message}`);
-      const photoUrl = this.supabase.client.storage.from('member-photos').getPublicUrl(path).data.publicUrl;
-      const { error } = await this.supabase.client.from('profiles').update({ photo_url: photoUrl }).eq('id', p.id);
-      if (error) throw new Error(`Photo uploaded, but saving its profile URL failed: ${error.message}`);
-      this.profile.set({ ...p, photo_url: photoUrl });
-      await this.supabase.refreshProfile();
+      const form = new FormData();
+      form.append('file', compressed, 'profile.jpg');
+      // The server checks the *saved* privacy settings, so save public listing + photo visibility first.
+      const { data, error } = await this.api.post<{ photo_url: string }>('/api/profile/photo', form);
+      if (error || !data) throw new Error(error?.message ?? 'Could not upload this profile photo.');
+      this.profile.set({ ...p, photo_url: data.photo_url });
+      await this.auth.refreshProfile();
     } catch (error) {
       this.photoError.set(error instanceof Error ? error.message : 'Could not upload this profile photo.');
     } finally {
@@ -178,26 +170,22 @@ export class ProfileComponent implements OnDestroy {
     const skills = this.skillsText().split(',').map((s) => s.trim()).filter(Boolean);
     const services = this.servicesText().split(',').map((s) => s.trim()).filter(Boolean);
 
-    // Column grant on `profiles` only allows these fields from the client (see 0002_rls.sql) —
-    // id, role, community_id and phone are rejected by Postgres even if included here.
-    const { error } = await this.supabase.client
-      .from('profiles')
-      .update({
-        full_name: p.full_name,
-        headline: p.headline,
-        bio: p.bio,
-        skills,
-        services,
-        location: p.location,
-        open_to_work: p.open_to_work,
-        public_listing: p.public_listing,
-        visibility: p.visibility,
-      })
-      .eq('id', p.id);
+    // The API only accepts these fields; role, community and phone cannot be changed from here.
+    const { error } = await this.api.put('/api/profile', {
+      full_name: p.full_name,
+      headline: p.headline,
+      bio: p.bio,
+      skills,
+      services,
+      location: p.location,
+      open_to_work: p.open_to_work,
+      public_listing: p.public_listing,
+      visibility: p.visibility,
+    });
 
     this.saving.set(false);
     if (error) { this.error.set(error.message); return; }
     this.savedAt.set(new Date());
-    await this.supabase.refreshProfile();
+    await this.auth.refreshProfile();
   }
 }

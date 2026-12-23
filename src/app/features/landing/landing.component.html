@@ -1,120 +1,232 @@
-<main class="text-netrust-ink">
-  <section class="relative isolate min-h-[620px] overflow-hidden bg-[#173a2c] sm:min-h-[680px]">
-    <img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=2000&q=85" alt="People sitting together" class="absolute inset-0 -z-20 h-full w-full object-cover" />
-    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#123528]/90 via-[#123528]/65 to-[#123528]/15"></div>
-    <div class="mx-auto flex min-h-[620px] w-full max-w-[1160px] flex-col justify-center px-6 py-14 sm:min-h-[680px] sm:px-8">
-      <p class="text-[10px] font-extrabold tracking-[0.17em] text-[#d7f36a] sm:text-xs">NETRUFY · YOUR NETWORK, CONNECTED</p>
-      <h1 class="mt-4 max-w-3xl font-display text-5xl font-normal leading-[1.06] text-white sm:text-6xl lg:text-7xl">People you know.<br />Skills you need.</h1>
-      <p class="mt-5 max-w-xl text-sm leading-6 text-white/85 sm:text-base sm:leading-7">Find professionals, services, and opportunities in your network. Search before you sign in.</p>
+<main class="landing text-[var(--ink)]">
+  <!-- ============================ HERO ============================ -->
+  <section class="hero relative isolate overflow-hidden">
+    <div class="hero-wash" aria-hidden="true"></div>
+    <div class="mx-auto grid w-full max-w-content items-center gap-12 px-5 pb-16 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pb-24 lg:pt-20">
+      <div class="reveal">
+        <p class="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-white/80 py-1.5 pl-2 pr-3.5 text-[13px] font-semibold text-[var(--ink-2)] shadow-xs">
+          <span class="grid h-5 w-5 place-items-center rounded-full bg-[var(--lime)] text-[var(--brand)]"><app-icon name="church" [size]="12" [stroke]="2.2" /></span>
+          The directory for church communities
+        </p>
+        <h1 class="mt-6 max-w-[15ch] text-[clamp(40px,6.2vw,72px)] font-extrabold leading-[1.02] tracking-[-0.045em]">
+          The people you need are <span class="font-accent text-[var(--brand-700)]">already</span> in your community.
+        </h1>
+        <p class="mt-6 max-w-[34rem] text-[17px] leading-[1.65] text-[var(--muted)] sm:text-lg">
+          Netrufy makes the professions, skills and services of your church members easy to find, with membership confirmed by the unit leaders who know them.
+        </p>
 
-      <form class="mt-8 !flex !h-14 !min-h-14 !w-full !max-w-2xl !flex-row !flex-nowrap !items-center !gap-3 !rounded-md !bg-white !p-2 !pl-4 !shadow-xl" (ngSubmit)="search()">
-        <svg class="h-5 w-5 shrink-0 text-netrust-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-        <input class="!h-auto !min-h-0 !w-0 !min-w-0 !flex-1 !border-0 !bg-transparent !p-0 !text-sm !text-netrust-ink !shadow-none !outline-none focus:!ring-0" type="search" name="query" [(ngModel)]="query" placeholder="Search a profession, skill, service or person" aria-label="Search profiles" />
-        <button class="!min-h-10 !w-auto !shrink-0 !rounded-sm !px-4 !py-2 !text-xs" type="submit">Search</button>
-      </form>
+        <form class="search-bar mt-8 max-w-[38rem]" role="search" (ngSubmit)="search()">
+          <app-icon name="search" [size]="20" />
+          <input type="search" name="query" [(ngModel)]="query" placeholder="Search a skill, service or name" aria-label="Search people, skills and services" />
+          <button type="submit">Search</button>
+        </form>
 
-      <div class="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-white/80">
-        <span class="mr-1">Try:</span>
-        <a routerLink="/directory" [queryParams]="{ q: 'Doctor' }" class="rounded-sm border border-white/35 px-2.5 py-1.5 text-white no-underline hover:bg-white/10">Doctor</a>
-        <a routerLink="/directory" [queryParams]="{ q: 'Photographer' }" class="rounded-sm border border-white/35 px-2.5 py-1.5 text-white no-underline hover:bg-white/10">Photographer</a>
-        <a routerLink="/directory" [queryParams]="{ q: 'Web development' }" class="rounded-sm border border-white/35 px-2.5 py-1.5 text-white no-underline hover:bg-white/10">Web development</a>
-      </div>
-      <a routerLink="/apply" class="mt-8 w-fit text-sm font-bold text-[#d7f36a] no-underline hover:underline">Apply to join <span aria-hidden="true">→</span></a>
-    </div>
-  </section>
-
-  <section class="mx-auto grid w-full max-w-[1160px] gap-8 px-6 py-12 sm:px-8 md:grid-cols-[0.8fr_1.2fr] md:py-16">
-    <div>
-      <p class="text-[10px] font-extrabold tracking-[0.15em] text-netrust-coral">A NETWORK BUILT ON REAL CONNECTIONS</p>
-      <h2 class="mt-2 max-w-md font-display text-3xl leading-tight">Your network already has the talent.</h2>
-      <p class="mt-3 max-w-md text-sm leading-6 text-netrust-muted">Netrufy makes people and skills easier to find, with Unit and Homecell affiliations shown as context.</p>
-    </div>
-    <div class="grid gap-px border border-netrust-line bg-netrust-line sm:grid-cols-3">
-      <div class="bg-white p-5">
-        <span class="text-[10px] font-extrabold tracking-wider text-netrust-blue">01</span>
-        <h3 class="mt-3 text-sm font-extrabold">Discover</h3>
-        <p class="mt-1 text-xs leading-5 text-netrust-muted">Search people, professions, skills, and services without an account.</p>
-      </div>
-      <div class="bg-white p-5">
-        <span class="text-[10px] font-extrabold tracking-wider text-netrust-blue">02</span>
-        <h3 class="mt-3 text-sm font-extrabold">Understand</h3>
-        <p class="mt-1 text-xs leading-5 text-netrust-muted">See the Unit and Homecell affiliations members choose to make public.</p>
-      </div>
-      <div class="bg-white p-5">
-        <span class="text-[10px] font-extrabold tracking-wider text-netrust-blue">03</span>
-        <h3 class="mt-3 text-sm font-extrabold">Connect</h3>
-        <p class="mt-1 text-xs leading-5 text-netrust-muted">Apply to join through a Unit leader, then contact members who share their details.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="border-y border-netrust-line bg-white">
-    <div class="mx-auto w-full max-w-[1160px] px-6 py-12 sm:px-8 sm:py-14">
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p class="text-[10px] font-extrabold tracking-[0.15em] text-netrust-blue">START WITH WHAT YOU NEED</p>
-          <h2 class="mt-2 font-display text-3xl">Explore your network</h2>
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-[13px] text-[var(--muted)]">
+          <span class="mr-1 font-medium">Popular:</span>
+          @for (term of popular; track term) {
+            <a routerLink="/directory" [queryParams]="{ q: term }" class="chip-link">{{ term }}</a>
+          }
         </div>
-        <a routerLink="/directory" class="text-sm font-bold text-netrust-green no-underline hover:underline">Browse everyone <span aria-hidden="true">→</span></a>
+
+        <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[var(--line)] pt-6 text-sm">
+          <a routerLink="/apply" class="text-link">Apply to join a unit <app-icon name="arrow-right" [size]="16" /></a>
+          <a routerLink="/pricing" class="inline-flex items-center gap-1.5 font-medium text-[var(--muted)] no-underline hover:text-[var(--ink)]">
+            <app-icon name="church" [size]="16" /> Lead a church? See plans
+          </a>
+        </div>
       </div>
-      <div class="mt-7 grid divide-y divide-netrust-line border-y border-netrust-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-        <a routerLink="/directory" [queryParams]="{ q: 'Professional' }" class="group py-5 no-underline sm:px-5 sm:first:pl-0">
-          <span class="text-[10px] font-extrabold tracking-wider text-netrust-coral">01 / PEOPLE</span>
-          <h3 class="mt-2 text-base font-extrabold text-netrust-ink group-hover:text-netrust-green">Find a person</h3>
-          <p class="mt-1 text-xs leading-5 text-netrust-muted">Look up professionals in your network.</p>
+
+      <!-- Visual: a community as a network of skills around one church -->
+      <div class="hero-visual reveal reveal-delay-2" aria-hidden="true">
+        <div class="hero-orbit">
+          <svg class="absolute inset-0 h-full w-full" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet">
+            <circle cx="200" cy="200" r="72" fill="none" stroke="rgba(255,255,255,0.14)" />
+            <circle cx="200" cy="200" r="128" fill="none" stroke="rgba(255,255,255,0.1)" stroke-dasharray="2 6" />
+            <circle cx="200" cy="200" r="184" fill="none" stroke="rgba(255,255,255,0.07)" />
+            <path d="M200 200 L92 96 M200 200 L322 118 M200 200 L330 268 M200 200 L86 300 M200 200 L210 352" stroke="rgba(217,243,106,0.28)" stroke-width="1" />
+          </svg>
+          <div class="hero-core">
+            <app-logo tone="light" [size]="56" [showWordmark]="false" />
+          </div>
+
+          <div class="orbit-chip float-a" style="left: 6%; top: 15%;">
+            <span class="orbit-icon bg-[var(--brand-50)] text-[var(--brand-700)]"><app-icon name="activity" [size]="17" /></span>
+            <span><strong>Medicine</strong><small>Profession</small></span>
+          </div>
+          <div class="orbit-chip float-b" style="right: 3%; top: 21%;">
+            <span class="orbit-icon bg-[var(--blue-50)] text-[var(--blue)]"><app-icon name="code" [size]="17" /></span>
+            <span><strong>Web development</strong><small>Skill</small></span>
+          </div>
+          <div class="orbit-chip float-c" style="right: 1%; top: 59%;">
+            <span class="orbit-icon bg-[var(--amber-50)] text-[var(--amber)]"><app-icon name="camera" [size]="17" /></span>
+            <span><strong>Event photography</strong><small>Service</small></span>
+          </div>
+          <div class="orbit-chip float-b" style="left: 2%; top: 66%;">
+            <span class="orbit-icon bg-[var(--lime-50)] text-[#5b7310]"><app-icon name="music" [size]="17" /></span>
+            <span><strong>Choir</strong><small>Unit</small></span>
+          </div>
+
+          <div class="verify-card">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--brand)] text-[var(--lime)]"><app-icon name="shield-check" [size]="18" /></span>
+            <span>
+              <strong>Membership confirmed</strong>
+              <small>by the unit leader</small>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================= DISCOVERY ========================= -->
+  <section class="border-y border-[var(--line)] bg-white" aria-labelledby="discover-heading">
+    <div class="mx-auto w-full max-w-content px-5 py-20 sm:px-8 lg:py-24">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <div class="max-w-2xl">
+          <p class="eyebrow-tag">Start with what you need</p>
+          <h2 id="discover-heading" class="mt-4 text-[clamp(30px,4vw,44px)] font-extrabold leading-[1.08] tracking-[-0.04em]">Four ways into your community.</h2>
+        </div>
+        <a routerLink="/directory" class="btn btn-secondary btn-sm">Browse everyone <app-icon name="arrow-right" [size]="16" class="btn-arrow" /></a>
+      </div>
+
+      <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <a routerLink="/directory" [queryParams]="{ q: 'Professional' }" class="discover-card group">
+          <span class="discover-icon bg-[var(--brand-50)] text-[var(--brand-700)]"><app-icon name="users" [size]="22" /></span>
+          <h3>Find a person</h3>
+          <p>Look up members by name or profession, and see the units they belong to.</p>
+          <span class="discover-cta">Search people <app-icon name="arrow-right" [size]="16" /></span>
         </a>
-        <a routerLink="/directory" [queryParams]="{ q: 'Design' }" class="group py-5 no-underline sm:px-5">
-          <span class="text-[10px] font-extrabold tracking-wider text-netrust-coral">02 / SKILLS</span>
-          <h3 class="mt-2 text-base font-extrabold text-netrust-ink group-hover:text-netrust-green">Search a skill</h3>
-          <p class="mt-1 text-xs leading-5 text-netrust-muted">Discover what members know and the work they can do.</p>
+        <a routerLink="/directory" [queryParams]="{ q: 'Design' }" class="discover-card group">
+          <span class="discover-icon bg-[var(--blue-50)] text-[var(--blue)]"><app-icon name="zap" [size]="22" /></span>
+          <h3>Search a skill</h3>
+          <p>Discover what members know, from accounting to video editing.</p>
+          <span class="discover-cta">Explore skills <app-icon name="arrow-right" [size]="16" /></span>
         </a>
-        <a routerLink="/directory" [queryParams]="{ q: 'Service' }" class="group py-5 no-underline sm:px-5">
-          <span class="text-[10px] font-extrabold tracking-wider text-netrust-coral">03 / SERVICES</span>
-          <h3 class="mt-2 text-base font-extrabold text-netrust-ink group-hover:text-netrust-green">Find a service</h3>
-          <p class="mt-1 text-xs leading-5 text-netrust-muted">Connect with providers who have chosen to list their services.</p>
+        <a routerLink="/directory" [queryParams]="{ q: 'Service' }" class="discover-card group">
+          <span class="discover-icon bg-[var(--amber-50)] text-[var(--amber)]"><app-icon name="briefcase" [size]="22" /></span>
+          <h3>Find a service</h3>
+          <p>Hire members who have chosen to list the services they offer.</p>
+          <span class="discover-cta">Find services <app-icon name="arrow-right" [size]="16" /></span>
         </a>
-        <a routerLink="/apply" class="group py-5 no-underline sm:px-5 sm:last:pr-0">
-          <span class="text-[10px] font-extrabold tracking-wider text-netrust-coral">04 / MEMBERSHIP</span>
-          <h3 class="mt-2 text-base font-extrabold text-netrust-ink group-hover:text-netrust-green">Join a Unit</h3>
-          <p class="mt-1 text-xs leading-5 text-netrust-muted">Apply to join a Unit. Its leader reviews every application.</p>
+        <a routerLink="/apply" class="discover-card discover-card--feature group">
+          <span class="discover-icon bg-[var(--lime)] text-[var(--brand)]"><app-icon name="user-plus" [size]="22" /></span>
+          <h3>Join a unit</h3>
+          <p>Apply to join your unit. Its leader reviews every application.</p>
+          <span class="discover-cta">Start an application <app-icon name="arrow-right" [size]="16" /></span>
         </a>
       </div>
     </div>
   </section>
 
-  <section class="bg-[#173a2c] text-white">
-    <div class="mx-auto grid w-full max-w-[1160px] gap-8 px-6 py-12 sm:px-8 sm:py-16 md:grid-cols-[1fr_auto] md:items-center">
-      <div class="max-w-2xl">
-        <p class="text-[10px] font-extrabold tracking-[0.15em] text-[#d7f36a]">BECOME PART OF THE NETWORK</p>
-        <h2 class="mt-2 font-display text-3xl leading-tight sm:text-4xl">Membership starts with the group you belong to.</h2>
-        <p class="mt-3 max-w-xl text-sm leading-6 text-white/75">Choose your Unit and introduce yourself. Its leader reviews your application before you become a member.</p>
+  <!-- ======================== HOW IT WORKS ======================== -->
+  <section class="mx-auto w-full max-w-content px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="how-heading">
+    <div class="mx-auto max-w-2xl text-center">
+      <p class="eyebrow-tag justify-center">How it works</p>
+      <h2 id="how-heading" class="mt-4 text-[clamp(30px,4vw,44px)] font-extrabold leading-[1.08] tracking-[-0.04em]">
+        Discover. Understand. <span class="font-accent text-[var(--brand-700)]">Connect.</span>
+      </h2>
+      <p class="mx-auto mt-4 max-w-xl text-[17px] leading-relaxed text-[var(--muted)]">From a search to a real conversation, with context at every step.</p>
+    </div>
+
+    <ol class="journey mt-16 grid gap-10 p-0 md:grid-cols-3 md:gap-8" role="list">
+      <li class="journey-step">
+        <span class="journey-node"><app-icon name="search" [size]="22" /></span>
+        <p class="journey-index">Step 01</p>
+        <h3>Discover</h3>
+        <p>Search people, professions, skills and services. No account needed to look.</p>
+      </li>
+      <li class="journey-step">
+        <span class="journey-node"><app-icon name="layers" [size]="22" /></span>
+        <p class="journey-index">Step 02</p>
+        <h3>Understand</h3>
+        <p>See the units and homecells members choose to show, so you know how they're connected.</p>
+      </li>
+      <li class="journey-step">
+        <span class="journey-node journey-node--accent"><app-icon name="message" [size]="22" /></span>
+        <p class="journey-index">Step 03</p>
+        <h3>Connect</h3>
+        <p>Join through a unit leader, then reach the members who share their contact details.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ========================= MEMBERSHIP ========================= -->
+  <section class="px-3 sm:px-5" aria-labelledby="membership-heading">
+    <div class="membership mx-auto grid w-full max-w-[1280px] overflow-hidden rounded-3xl bg-[var(--brand)] text-white lg:grid-cols-2">
+      <div class="relative z-10 px-6 py-14 sm:px-12 sm:py-16 lg:px-16 lg:py-20">
+        <p class="eyebrow-tag !text-[var(--lime)]">Become part of the network</p>
+        <h2 id="membership-heading" class="mt-5 max-w-md text-[clamp(30px,4vw,46px)] font-extrabold leading-[1.06] tracking-[-0.04em]">
+          Membership starts with the <span class="font-accent text-[var(--lime)]">group</span> you belong to.
+        </h2>
+        <p class="mt-5 max-w-md text-[17px] leading-relaxed text-white/75">Your unit is how people know you. Joining through it means everyone you meet on Netrufy is someone a leader has vouched for.</p>
+        <ul class="mt-8 grid gap-4 p-0" role="list">
+          <li class="flex gap-3.5"><span class="member-tick"><app-icon name="check" [size]="14" [stroke]="2.6" /></span><span><strong class="font-semibold">Choose your unit</strong><span class="block text-sm text-white/65">Choir, media, ushering, or wherever you serve.</span></span></li>
+          <li class="flex gap-3.5"><span class="member-tick"><app-icon name="check" [size]="14" [stroke]="2.6" /></span><span><strong class="font-semibold">Introduce yourself</strong><span class="block text-sm text-white/65">Share your work, skills and the services you offer.</span></span></li>
+          <li class="flex gap-3.5"><span class="member-tick"><app-icon name="check" [size]="14" [stroke]="2.6" /></span><span><strong class="font-semibold">Get confirmed by your leader</strong><span class="block text-sm text-white/65">You choose exactly what the public can see.</span></span></li>
+        </ul>
+        <div class="mt-10 flex flex-wrap gap-3">
+          <a routerLink="/apply" class="btn btn-lime">Apply to join <app-icon name="arrow-right" [size]="17" class="btn-arrow" /></a>
+          <a routerLink="/login" class="btn btn-ghost-light">I'm already a member</a>
+        </div>
       </div>
-      <a routerLink="/apply" class="inline-flex min-h-12 w-fit items-center justify-center gap-3 bg-[#d7f36a] px-5 text-sm font-extrabold text-[#173a2c] no-underline hover:bg-white">Apply to join <span aria-hidden="true">→</span></a>
+      <div class="membership-photo relative min-h-[280px] lg:min-h-full">
+        <img src="images/community.jpg" srcset="images/community-sm.jpg 800w, images/community.jpg 1600w" sizes="(min-width: 1024px) 640px, 100vw" alt="A group of friends sitting together with their arms around each other" class="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
+      </div>
     </div>
   </section>
 
-  <section class="mx-auto grid w-full max-w-[1160px] gap-5 px-6 py-12 sm:px-8 sm:py-14 md:grid-cols-[0.75fr_1.25fr] md:items-start">
-    <div>
-      <p class="text-[10px] font-extrabold tracking-[0.15em] text-netrust-coral">CLEAR CONTEXT, NOT GUARANTEES</p>
-      <h2 class="mt-2 font-display text-3xl">Trust should be visible—and specific.</h2>
-    </div>
-    <div class="grid gap-5 sm:grid-cols-2">
-      <p class="text-sm leading-6 text-netrust-muted"><strong class="text-netrust-ink">Unit or Homecell confirmation</strong> shows a member’s connection to that group. It does not certify professional qualifications or promise service quality.</p>
-      <p class="text-sm leading-6 text-netrust-muted"><strong class="text-netrust-ink">Public profile details</strong> appear only when members opt in and choose which fields anyone can see. Phone and private information stay protected.</p>
+  <!-- ===================== TRUST, MADE SPECIFIC ===================== -->
+  <section class="mx-auto w-full max-w-content px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="trust-heading">
+    <div class="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+      <div>
+        <p class="eyebrow-tag">Clear context, not guarantees</p>
+        <h2 id="trust-heading" class="mt-4 max-w-md text-[clamp(28px,3.6vw,40px)] font-extrabold leading-[1.1] tracking-[-0.04em]">Trust should be visible, and specific.</h2>
+        <p class="mt-4 max-w-md text-[17px] leading-relaxed text-[var(--muted)]">Netrufy tells you exactly what has been confirmed, and nothing more.</p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <article class="trust-card">
+          <span class="discover-icon bg-[var(--brand-50)] text-[var(--brand-700)]"><app-icon name="shield-check" [size]="22" /></span>
+          <h3>Unit and homecell confirmation</h3>
+          <p>Shows a member's connection to that group. It does not certify professional qualifications or promise service quality.</p>
+        </article>
+        <article class="trust-card">
+          <span class="discover-icon bg-[var(--surface-soft)] text-[var(--ink-2)]"><app-icon name="lock" [size]="22" /></span>
+          <h3>Members choose what's public</h3>
+          <p>Profile details appear only when members opt in. Phone numbers and private information stay protected.</p>
+        </article>
+      </div>
     </div>
   </section>
 
-  <footer class="border-t border-netrust-line bg-white">
-    <div class="mx-auto flex w-full max-w-[1160px] flex-col gap-6 px-6 py-7 sm:px-8 md:flex-row md:items-center md:justify-between">
-      <a routerLink="/" class="flex w-fit items-center gap-2 text-sm font-extrabold text-netrust-green no-underline">
-        <span class="grid h-8 w-8 place-items-center rounded-[10px_10px_10px_3px] bg-netrust-green font-display text-lg text-white" aria-hidden="true">N</span>Netrufy
-      </a>
-      <nav aria-label="Footer navigation" class="flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-netrust-muted">
-        <a routerLink="/directory" class="text-inherit no-underline hover:text-netrust-green">Search directory</a>
-        <a routerLink="/apply" class="text-inherit no-underline hover:text-netrust-green">Apply to join</a>
-        <a routerLink="/login" class="text-inherit no-underline hover:text-netrust-green">Member sign in</a>
-      </nav>
-      <p class="m-0 text-[11px] text-netrust-muted">Connections, made searchable.</p>
+  <!-- ========================= FOR CHURCHES ========================= -->
+  <section class="border-t border-[var(--line)] bg-white" aria-labelledby="for-churches-heading">
+    <div class="mx-auto grid w-full max-w-content gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16 lg:py-24">
+      <div>
+        <p class="eyebrow-tag">For church leaders</p>
+        <h2 id="for-churches-heading" class="mt-4 text-[clamp(30px,4vw,44px)] font-extrabold leading-[1.08] tracking-[-0.04em]">Bring your church onto Netrufy.</h2>
+        <p class="mt-4 max-w-lg text-[17px] leading-relaxed text-[var(--muted)]">Add your units, name a head for each one, and share one link with your members. Unit heads approve who joins; members choose what the public sees.</p>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a routerLink="/start" class="btn btn-primary">Start a free 14-day trial <app-icon name="arrow-right" [size]="17" class="btn-arrow" /></a>
+          <a routerLink="/pricing" class="btn btn-secondary">See plans and pricing</a>
+        </div>
+        <p class="mt-4 text-[13px] text-[var(--muted)]">No card needed to start.</p>
+      </div>
+      <ol class="grid gap-3 p-0" role="list">
+        <li class="setup-step">
+          <span class="setup-num">1</span>
+          <div><h3>Sign up</h3><p>Create your church and your admin account in a couple of minutes.</p></div>
+        </li>
+        <li class="setup-step">
+          <span class="setup-num">2</span>
+          <div><h3>Add units and their heads</h3><p>Choir, ushering, media and more. Each head gets an invitation to lead.</p></div>
+        </li>
+        <li class="setup-step">
+          <span class="setup-num">3</span>
+          <div><h3>Share your church's link</h3><p>Members apply through your own page, and their unit head approves them.</p></div>
+        </li>
+      </ol>
     </div>
-  </footer>
+  </section>
+
+  <app-site-footer />
 </main>

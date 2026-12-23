@@ -1,11 +1,11 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { SupabaseService } from '../services/supabase.service';
+import { AuthService } from '../services/auth.service';
 
-/** Blocks unauthenticated access. This is a UX convenience only — RLS is the real gate. */
+/** Blocks unauthenticated access. This is a UX convenience only — the API is the real gate. */
 export const authGuard: CanActivateFn = async () => {
-  const supabase = inject(SupabaseService);
+  const auth = inject(AuthService);
   const router = inject(Router);
-  await supabase.waitForInitialization();
-  return supabase.isAuthed() ? true : router.createUrlTree(['/login']);
+  await auth.waitForInitialization();
+  return auth.isAuthed() ? true : router.createUrlTree(['/login']);
 };

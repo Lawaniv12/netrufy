@@ -1,0 +1,208 @@
+<main class="min-h-screen bg-netrust-paper px-4 py-8 text-netrust-ink sm:px-6 sm:py-12">
+  <div class="mx-auto w-full max-w-3xl">
+    @if (loadError()) {
+      <p class="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-900">{{ loadError() }}</p>
+    } @else if (!setup()) {
+      <p class="text-sm text-netrust-muted">Loading your church…</p>
+    } @else {
+      <header>
+        <p class="text-[11px] font-extrabold tracking-[0.16em] text-netrust-green">{{ finished() ? 'CHURCH SETUP' : 'SET UP YOUR CHURCH' }}</p>
+        <h1 class="mt-2 font-display text-4xl leading-tight">{{ setup()!.church.name }}</h1>
+        @if (!finished()) {
+          <p class="mt-2 text-sm text-netrust-muted">Four short steps. You can come back and change any of this later.</p>
+        }
+      </header>
+
+      <nav class="mt-7 grid grid-cols-4 gap-2" aria-label="Setup steps">
+        @for (s of steps; track s.id; let i = $index) {
+          <button type="button" (click)="go(s.id)" [attr.aria-current]="step() === s.id ? 'step' : null"
+            class="!flex !w-full !min-h-0 !flex-col !items-start !gap-1 !rounded-none !border-0 !border-t-4 !bg-transparent !px-0 !pb-0 !pt-2 !text-left !text-netrust-muted !shadow-none hover:!translate-y-0"
+            [class]="stepIndex(step()) >= i ? '!border-netrust-green' : '!border-netrust-line'">
+            <span class="text-[11px] font-extrabold tracking-wider" [class.text-netrust-green]="step() === s.id">STEP {{ i + 1 }}</span>
+            <span class="text-xs font-bold sm:text-sm" [class.text-netrust-ink]="step() === s.id">{{ s.label }}</span>
+          </button>
+        }
+      </nav>
+
+      @if (!canWrite()) {
+        <p class="mt-6 rounded border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Your church is read-only, so setup changes can't be saved until a plan is paid.</p>
+      }
+      @if (message(); as m) {
+        <p class="mt-6 rounded border p-3 text-sm" role="status"
+          [class]="m.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-900'">{{ m.text }}</p>
+      }
+
+      <section class="mt-6 rounded-lg border border-netrust-line bg-white p-6 sm:p-8">
+        @switch (step()) {
+          @case ('church') {
+            <h2 class="font-display text-2xl">Church details</h2>
+            <p class="mt-1 text-sm text-netrust-muted">This is how your church appears to members and visitors.</p>
+            <form class="mt-6 flex flex-col gap-4" (ngSubmit)="saveChurch()">
+              <label class="flex flex-col gap-1.5 text-xs font-bold">Church name
+                <input name="churchName" [(ngModel)]="churchName" required minlength="3" />
+              </label>
+              <label class="flex flex-col gap-1.5 text-xs font-bold">Web address
+                @if (finished()) {
+                  <span class="text-sm font-normal">{{ setup()!.public_url }}</span>
+                  <span class="text-xs font-normal text-netrust-muted">Fixed now that setup is finished, so shared links keep working.</span>
+                } @else {
+                  <input name="slug" [(ngModel)]="slug" required autocapitalize="off" spellcheck="false" />
+                  <span class="text-xs font-normal text-netrust-muted">Your church's page will be at …/c/{{ slug || 'your-church' }}. You can change it until you finish setup.</span>
+                }
+              </label>
+              <button type="submit" [disabled]="busy() || !canWrite()">Save and continue</button>
+            </form>
+          }
+
+          @case ('units') {
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 class="font-display text-2xl">Units</h2>
+              <span class="text-xs font-bold" [class]="atUnitLimit() ? 'text-[#a64038]' : 'text-netrust-muted'">
+                {{ units().length }} of {{ maxUnits() ?? 'unlimited' }} on the {{ setup()!.subscription.plan.name }} plan
+              </span>
+            </div>
+            <p class="mt-1 text-sm text-netrust-muted">The departments people join, such as the choir or ushering. People apply to a unit, and its head approves them.</p>
+
+            @if (units().length) {
+              <ul class="mt-5 divide-y divide-netrust-line border-y border-netrust-line p-0" role="list">
+                @for (unit of units(); track unit.id) {
+                  <li class="flex items-center justify-between gap-3 py-3">
+                    <span class="text-sm font-bold">{{ unit.name }}
+                      @if (unit.member_count) { <span class="ml-1 text-xs font-normal text-netrust-muted">· {{ unit.member_count }} {{ unit.member_count === 1 ? 'member' : 'members' }}</span> }
+                    </span>
+                    @if (!unit.member_count) {
+                      <button type="button" class="!min-h-8 !border-netrust-line !bg-white !px-3 !py-1 !text-xs !text-netrust-muted hover:!border-[#a64038] hover:!bg-white hover:!text-[#a64038]"
+                        [disabled]="busy() || !canWrite()" (click)="removeUnit(unit)" [attr.aria-label]="'Remove ' + unit.name">Remove</button>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (atUnitLimit()) {
+              <p class="mt-5 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                You've reached the {{ maxUnits() }}-unit limit on the {{ setup()!.subscription.plan.name }} plan.
+                <a routerLink="/pricing" class="font-bold text-inherit">Compare plans</a> to add more.
+              </p>
+            } @else {
+              <form class="mt-5 !flex-row !gap-2" (ngSubmit)="addUnit()">
+                <label class="sr-only" for="new-unit">Unit name</label>
+                <input id="new-unit" class="!flex-1" name="newUnit" [(ngModel)]="newUnit" placeholder="Unit name, e.g. Choir" maxlength="120" />
+                <button type="submit" [disabled]="busy() || !newUnit.trim() || !canWrite()">Add unit</button>
+              </form>
+              @if (unusedSuggestions().length) {
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                  <span class="text-xs text-netrust-muted">Quick add:</span>
+                  @for (name of unusedSuggestions(); track name) {
+                    <button type="button" class="!min-h-8 !rounded-full !border-netrust-line !bg-white !px-3 !py-1 !text-xs !font-semibold !text-netrust-ink hover:!border-netrust-green hover:!bg-white hover:!text-netrust-green"
+                      [disabled]="busy() || !canWrite()" (click)="addUnit(name)">+ {{ name }}</button>
+                  }
+                </div>
+              }
+            }
+            <p class="mt-5 text-xs text-netrust-muted">Homecells can be added later from the Admin page.</p>
+
+            <div class="mt-7 flex justify-between gap-3 border-t border-netrust-line pt-5">
+              <button type="button" class="!border-netrust-line !bg-white !text-netrust-ink hover:!bg-netrust-paper" (click)="go('church')">Back</button>
+              <button type="button" [disabled]="!units().length" (click)="go('heads')">Continue</button>
+            </div>
+          }
+
+          @case ('heads') {
+            <h2 class="font-display text-2xl">Unit heads</h2>
+            <p class="mt-1 text-sm text-netrust-muted">
+              Name the person who leads each unit. We'll email them an invitation; once they accept, they review people applying to their unit.
+              To lead a unit yourself, enter your own email.
+            </p>
+
+            <div class="mt-6 flex flex-col gap-4">
+              @for (unit of units(); track unit.id) {
+                <article class="rounded-md border border-netrust-line p-4">
+                  <h3 class="text-sm font-extrabold">{{ unit.name }}</h3>
+
+                  @for (leader of unit.leaders; track leader.profile_id) {
+                    <p class="mt-2 text-sm"><span class="text-netrust-green" aria-hidden="true">✓</span> {{ leader.full_name }} <span class="text-xs text-netrust-muted">· head</span></p>
+                  }
+                  @for (pending of unit.pending_heads; track pending.invite_id) {
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <span>{{ pending.full_name }} <span class="text-xs text-netrust-muted">· invited ({{ pending.email }})</span></span>
+                      <button type="button" class="!min-h-7 !border-0 !bg-transparent !p-0 !text-xs !text-netrust-muted !underline !shadow-none hover:!translate-y-0 hover:!text-[#a64038]"
+                        [disabled]="busy()" (click)="cancelInvite(unit, pending.invite_id)">Cancel invitation</button>
+                    </div>
+                  }
+                  @if (sentLinks()[unit.id]; as link) {
+                    <p class="mt-2 flex flex-wrap items-center gap-2 text-xs text-netrust-muted">
+                      Email not arriving? Send them this link yourself:
+                      <button type="button" class="!min-h-7 !px-2 !py-0.5 !text-xs" (click)="copy(link)">{{ copied() === link ? 'Copied' : 'Copy invite link' }}</button>
+                    </p>
+                  }
+
+                  @if ((!unit.leaders.length && !unit.pending_heads.length) || addingHead() === unit.id) {
+                  <form class="mt-3 !grid !gap-2 sm:grid-cols-[1fr_1fr_auto]" (ngSubmit)="inviteHead(unit)">
+                      <label class="sr-only" [for]="'name-' + unit.id">Unit head's full name</label>
+                      <input [id]="'name-' + unit.id" [name]="'name-' + unit.id" [(ngModel)]="headForm(unit.id).full_name" placeholder="Full name" autocomplete="off" />
+                      <label class="sr-only" [for]="'email-' + unit.id">Unit head's email</label>
+                      <input [id]="'email-' + unit.id" [name]="'email-' + unit.id" type="email" [(ngModel)]="headForm(unit.id).email" placeholder="Email" autocomplete="off" />
+                      <button type="submit" [disabled]="busy() || !canWrite() || !headForm(unit.id).full_name.trim() || !headForm(unit.id).email.trim()">
+                        Invite
+                      </button>
+                    </form>
+                  } @else {
+                    <button type="button" class="mt-2 !min-h-7 !border-0 !bg-transparent !p-0 !text-xs !font-bold !text-netrust-green !shadow-none hover:!translate-y-0 hover:!underline"
+                      (click)="addingHead.set(unit.id)">+ Add another head</button>
+                  }
+                </article>
+              }
+            </div>
+
+            <div class="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-netrust-line pt-5">
+              <button type="button" class="!border-netrust-line !bg-white !text-netrust-ink hover:!bg-netrust-paper" (click)="go('units')">Back</button>
+              <div class="flex items-center gap-3">
+                @if (unitsWithoutHead().length) {
+                  <span class="text-xs text-netrust-muted">{{ unitsWithoutHead().length }} without a head. You can name them later.</span>
+                }
+                <button type="button" (click)="go('share')">Continue</button>
+              </div>
+            </div>
+          }
+
+          @case ('share') {
+            <h2 class="font-display text-2xl">Share your church's links</h2>
+            <p class="mt-1 text-sm text-netrust-muted">Post these in your church's WhatsApp groups, bulletin or website.</p>
+
+            <dl class="mt-6 flex flex-col gap-4">
+              <div class="rounded-md border border-netrust-line p-4">
+                <dt class="text-xs font-extrabold">Application form</dt>
+                <dd class="m-0 mt-1 text-xs text-netrust-muted">Members apply to their unit here. The unit head approves them.</dd>
+                <dd class="m-0 mt-3 flex flex-wrap items-center gap-2">
+                  <code class="break-all rounded bg-netrust-paper px-2 py-1 text-xs">{{ setup()!.apply_url }}</code>
+                  <button type="button" class="!min-h-8 !px-3 !py-1 !text-xs" (click)="copy(setup()!.apply_url)">{{ copied() === setup()!.apply_url ? 'Copied' : 'Copy' }}</button>
+                </dd>
+              </div>
+              <div class="rounded-md border border-netrust-line p-4">
+                <dt class="text-xs font-extrabold">Church directory</dt>
+                <dd class="m-0 mt-1 text-xs text-netrust-muted">Your members' public profiles. Visitors see first names, photos and occupations only, and can't contact anyone.</dd>
+                <dd class="m-0 mt-3 flex flex-wrap items-center gap-2">
+                  <code class="break-all rounded bg-netrust-paper px-2 py-1 text-xs">{{ setup()!.public_url }}</code>
+                  <button type="button" class="!min-h-8 !px-3 !py-1 !text-xs" (click)="copy(setup()!.public_url)">{{ copied() === setup()!.public_url ? 'Copied' : 'Copy' }}</button>
+                </dd>
+              </div>
+            </dl>
+
+            @if (!finished()) {
+              <p class="mt-6 text-xs text-netrust-muted">Finishing setup fixes your web address so these links keep working.</p>
+            }
+            <div class="mt-5 flex justify-between gap-3 border-t border-netrust-line pt-5">
+              <button type="button" class="!border-netrust-line !bg-white !text-netrust-ink hover:!bg-netrust-paper" (click)="go('heads')">Back</button>
+              @if (finished()) {
+                <a routerLink="/admin" class="inline-flex min-h-[43px] items-center rounded-md bg-netrust-green px-4 text-sm font-bold text-white no-underline">Go to Admin</a>
+              } @else {
+                <button type="button" [disabled]="busy() || !units().length" (click)="finish()">Finish setup</button>
+              }
+            </div>
+          }
+        }
+      </section>
+    }
+  </div>
+</main>
