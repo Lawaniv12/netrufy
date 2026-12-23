@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
+import { IconComponent, IconName } from '../icon/icon.component';
 
 export interface ActivityItem {
   id: string;
@@ -12,45 +12,61 @@ export interface ActivityItem {
 @Component({
   selector: 'app-activity-feed',
   standalone: true,
-  imports: [CommonModule],
+  imports: [IconComponent],
   template: `
-    <section class="dashboard-card rounded-lg border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(23,37,31,0.045)]">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Activity</p>
-          <h2 class="mt-1 text-xl font-semibold tracking-tight text-slate-900">Recent updates</h2>
+    <section class="ws-card ws-pad">
+      <div class="ws-head mb-5">
+        <span class="ws-icon" data-tone="lime"><app-icon name="activity" [size]="20" /></span>
+        <div class="ws-head-text">
+          <p class="ws-eyebrow">Activity</p>
+          <h2 class="ws-title">Recent updates</h2>
         </div>
       </div>
 
       @if (items.length) {
-      <ul class="space-y-3">
-        @for (item of items; track item.id) {
-          <li class="flex gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
-              [ngClass]="{
-                'bg-netrust-paper text-netrust-green': item.tone === 'green',
-                'bg-[#edf2fb] text-[#2857bd]': item.tone === 'blue',
-                'bg-[#fff4df] text-[#8b5a0b]': item.tone === 'amber',
-                'bg-slate-200 text-slate-700': !item.tone || item.tone === 'slate'
-              }">
-              {{ item.title.charAt(0).toUpperCase() }}
-            </div>
-            <div class="min-w-0 flex-1">
-              <p class="text-sm font-semibold text-slate-800">{{ item.title }}</p>
-              <p class="mt-1 text-sm text-slate-500">{{ item.detail }}</p>
-            </div>
-            <time [attr.datetime]="item.at" class="shrink-0 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400">{{ relativeTime(item.at) }}</time>
-          </li>
-        }
-      </ul>
+        <ol class="feed">
+          @for (item of items; track item.id) {
+            <li class="feed-item">
+              <span class="feed-icon" [attr.data-tone]="item.tone ?? 'slate'"><app-icon [name]="iconFor(item)" [size]="14" /></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-baseline justify-between gap-3">
+                  <p class="text-sm font-semibold text-[var(--ink)]">{{ item.title }}</p>
+                  <time [attr.datetime]="item.at" class="shrink-0 text-xs text-[var(--subtle)]">{{ relativeTime(item.at) }}</time>
+                </div>
+                <p class="mt-0.5 text-[13px] leading-relaxed text-[var(--muted)]">{{ item.detail }}</p>
+              </div>
+            </li>
+          }
+        </ol>
       } @else {
-        <p class="border-t border-slate-100 pt-4 text-sm text-slate-500">No recent activity yet.</p>
+        <p class="rounded-xl bg-[var(--surface-soft)] px-4 py-3 text-[13px] text-[var(--muted)]">No recent activity yet.</p>
       }
     </section>
   `,
+  styles: [`
+    .feed { position: relative; margin: 0; padding: 0; list-style: none; }
+    .feed-item { position: relative; display: flex; gap: 12px; padding-bottom: 18px; }
+    .feed-item:last-child { padding-bottom: 0; }
+    .feed-item:not(:last-child)::before { position: absolute; top: 32px; bottom: 4px; left: 14px; width: 1px; background: var(--line); content: ''; }
+    .feed-icon { display: grid; width: 29px; height: 29px; flex: 0 0 29px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-soft); color: var(--ink-2); }
+    .feed-icon[data-tone='green'] { border-color: var(--brand-100); background: var(--brand-50); color: var(--brand-700); }
+    .feed-icon[data-tone='blue'] { border-color: #d7e2f8; background: var(--blue-50); color: var(--blue); }
+    .feed-icon[data-tone='amber'] { border-color: #f3dfb8; background: var(--amber-50); color: var(--amber); }
+  `],
 })
 export class ActivityFeedComponent {
   @Input() items: ActivityItem[] = [];
+
+  iconFor(item: ActivityItem): IconName {
+    const title = item.title.toLowerCase();
+    if (title.includes('reject') || title.includes('declin') || title.includes('remov')) return 'x';
+    if (title.includes('approv') || title.includes('verif') || title.includes('accept')) return 'check';
+    if (title.includes('invite')) return 'mail';
+    if (title.includes('report')) return 'flag';
+    if (title.includes('appl') || title.includes('join')) return 'user-plus';
+    if (title.includes('message')) return 'message';
+    return 'activity';
+  }
 
   relativeTime(value: string): string {
     const timestamp = Date.parse(value);

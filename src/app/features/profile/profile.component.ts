@@ -6,6 +6,7 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardNavItem, DashboardShellComponent } from '../../shared/dashboard-shell/dashboard-shell.component';
 import { MyProfile, ProfileLink, Visibility } from '../../core/models/models';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { compressProfileImage } from '../../core/utils/image-compression';
 
 const FIELDS: Array<{ key: string; label: string }> = [
@@ -33,8 +34,9 @@ type ProfileTab = 'details' | 'privacy' | 'links';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule, DashboardShellComponent],
+  imports: [FormsModule, DashboardShellComponent, IconComponent],
   templateUrl: './profile.component.html',
+  styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnDestroy {
   private readonly api = inject(ApiService);
@@ -115,6 +117,35 @@ export class ProfileComponent implements OnDestroy {
     const { error } = await this.api.delete(`/api/profile/links/${linkId}`);
     if (error) { this.linksError.set(error.message); return; }
     await this.loadLinks(p.id);
+  }
+
+  initials(name: string | null | undefined) {
+    const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?';
+  }
+
+  /** Splits a comma-separated field the same way save() does. */
+  listFrom(text: string) {
+    return text.split(',').map((item) => item.trim()).filter(Boolean);
+  }
+
+  checklist() {
+    const p = this.profile();
+    if (!p) return [];
+    return [
+      { label: 'Add a profile photo', done: !!p.photo_url },
+      { label: 'Add your occupation', done: !!p.headline?.trim() },
+      { label: 'Write a short bio', done: !!p.bio?.trim() },
+      { label: 'List your skills', done: this.listFrom(this.skillsText()).length > 0 },
+      { label: 'Add services you offer', done: this.listFrom(this.servicesText()).length > 0 },
+      { label: 'Add your location', done: !!p.location?.trim() },
+      { label: 'Add a portfolio or social link', done: this.links().length > 0 },
+    ];
+  }
+
+  strength() {
+    const items = this.checklist();
+    return items.length ? Math.round((items.filter((item) => item.done).length / items.length) * 100) : 0;
   }
 
   linkLabel(kind: ProfileLink['kind']) {

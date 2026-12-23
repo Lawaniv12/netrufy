@@ -61,6 +61,103 @@
   letter-spacing: -0.04em;
 }
 
+/* Person card: cover band + overlapping avatar, equal heights */
+.person-card {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: transform 260ms var(--ease-out), border-color var(--duration) ease, box-shadow 260ms var(--ease-out);
+}
+.person-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-lg); transform: translateY(-3px); }
+.person-card:focus-visible { outline: 2px solid var(--brand-700); outline-offset: 3px; }
+
+.person-cover {
+  --tone-a: #dcece4; --tone-b: #eef6f2;
+  position: relative;
+  height: 84px;
+  flex: 0 0 84px;
+  background:
+    radial-gradient(rgba(18, 61, 50, 0.08) 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(135deg, var(--tone-a), var(--tone-b));
+}
+.person-cover[data-tone='1'] { --tone-a: #e4ecfb; --tone-b: #f3f6fd; }
+.person-cover[data-tone='2'] { --tone-a: #f6ead2; --tone-b: #fcf6ea; }
+.person-cover[data-tone='3'] { --tone-a: #e8f3c4; --tone-b: #f6fbe4; }
+.person-cover[data-tone='4'] { --tone-a: #e7e4f4; --tone-b: #f4f2fa; }
+.person-cover[data-tone='5'] { --tone-a: #d6e9e4; --tone-b: #edf5f2; }
+.cover-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: var(--shadow-xs);
+  backdrop-filter: blur(6px);
+}
+
+.person-avatar {
+  position: relative;
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin-top: -38px;
+  place-items: center;
+  border: 4px solid var(--surface);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-700), var(--brand));
+  color: #fff;
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  box-shadow: var(--shadow-md);
+}
+.person-avatar[data-tone='1'] { background: linear-gradient(135deg, #3d68d8, #23409a); }
+.person-avatar[data-tone='2'] { background: linear-gradient(135deg, #c07a1c, #8a5310); }
+.person-avatar[data-tone='3'] { background: linear-gradient(135deg, #6f8f12, #46600a); }
+.person-avatar[data-tone='4'] { background: linear-gradient(135deg, #6b5fb5, #463b88); }
+.person-avatar[data-tone='5'] { background: linear-gradient(135deg, #1d7d6a, #0f5245); }
+.person-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+}
+.avatar-check {
+  position: absolute;
+  z-index: 1;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 2.5px solid var(--surface);
+  border-radius: 50%;
+  background: var(--brand-700);
+  color: #fff;
+}
+
+.person-offers { min-height: 0; margin: 16px 0 18px; }
+.offers-label { margin: 0 0 7px; color: var(--subtle); font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.offer-tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skills-line { display: flex; min-width: 0; align-items: center; gap: 7px; margin-bottom: 0; color: var(--muted); font-size: 13.5px; }
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -75,16 +172,7 @@
 .badge-blue { background: var(--blue-50); color: #2a4ea8; }
 .badge-amber { background: var(--amber-50); color: var(--amber); }
 
-.tag {
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink-2);
-  font-size: 12.5px;
-  font-weight: 550;
-}
-.tag-amber { border-color: #f4e2c3; background: var(--amber-50); color: var(--amber); }
+/* .tag and .tag-amber live in styles.scss (shared with the profile page). */
 
 .filter-chip {
   min-height: 36px;

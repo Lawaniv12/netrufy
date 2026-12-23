@@ -1,147 +1,186 @@
 <app-dashboard-shell [title]="'Messages'" [subtitle]="'Private chats with approved contacts.'" [badge]="'Member workspace'">
-  <p class="mb-4 text-xs text-netrust-muted">Message requests need your approval.</p>
+  @if (error()) { <p role="alert" class="ws-notice ws-notice-error mb-4"><app-icon name="info" [size]="18" /> {{ error() }}</p> }
+  @if (status()) { <p role="status" class="ws-notice ws-notice-success mb-4"><app-icon name="check-circle" [size]="18" /> {{ status() }}</p> }
 
-  @if (error()) { <p role="alert" class="mb-4 border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{{ error() }}</p> }
-  @if (status()) { <p role="status" class="mb-4 border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{{ status() }}</p> }
+  <div class="messages-layout">
+    <aside class="inbox-panel" [class.mobile-hidden]="selectedId() !== null" aria-label="Message inbox">
+      <header class="inbox-header">
+        <div>
+          <h2 class="text-[17px] font-bold tracking-tight text-[var(--ink)]">Inbox</h2>
+          <p class="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--muted)]"><app-icon name="lock" [size]="12" /> New chats start as requests you approve</p>
+        </div>
+        @if (unreadTotal) { <span class="unread-count" [attr.aria-label]="unreadTotal + ' unread'">{{ unreadTotal }}</span> }
+      </header>
 
-  <div class="messages-layout grid min-h-[65vh] overflow-hidden rounded-3xl border border-netrust-line bg-white shadow-lg md:grid-cols-[300px_minmax(0,1fr)]">
-    <aside class="inbox-panel border-b border-netrust-line md:border-b-0 md:border-r" [class.mobile-hidden]="selectedId() !== null" aria-label="Message inbox">
-      @if (loading()) {
-        <p class="p-5 text-sm text-netrust-muted">Loading messages…</p>
-      } @else if (!error()) {
-        @if (incomingRequests.length) {
-          <section>
-            <h2 class="border-b border-netrust-line bg-netrust-paper px-4 py-3 text-xs font-bold">Requests for you <span class="ml-1 text-netrust-muted">{{ incomingRequests.length }}</span></h2>
-            <ul class="m-0 list-none p-0">
-              @for (conversation of incomingRequests; track conversation.id) {
-                <li class="border-b border-netrust-line" [class.inbox-selected]="selectedId() === conversation.id">
-                  <button type="button" class="inbox-item" (click)="openConversation(conversation)">
-                    <span class="avatar">{{ initials(conversation.counterpart_name) }}</span>
-                    <span class="min-w-0 flex-1 text-left"><strong class="block truncate text-sm">{{ conversation.counterpart_name }}</strong><span class="mt-1 block text-xs text-netrust-muted">Wants to start a chat</span></span>
-                  </button>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
-        @if (acceptedConversations.length) {
-          <section>
-            <h2 class="border-b border-netrust-line bg-netrust-paper px-4 py-3 text-xs font-bold">Chats</h2>
-            <ul class="m-0 list-none p-0">
-              @for (conversation of acceptedConversations; track conversation.id) {
-                <li class="border-b border-netrust-line" [class.inbox-selected]="selectedId() === conversation.id">
-                  <button type="button" class="inbox-item" (click)="openConversation(conversation)">
-                    @if (conversation.counterpart_photo_url) {
-                      <img class="avatar object-cover" [src]="conversation.counterpart_photo_url" alt="" />
-                    } @else { <span class="avatar">{{ initials(conversation.counterpart_name) }}</span> }
-                    <span class="min-w-0 flex-1 text-left">
-                      <strong class="block truncate text-sm">{{ conversation.counterpart_name }}</strong>
-                      <span class="mt-1 block truncate text-xs text-netrust-muted">{{ conversation.last_message || 'No messages yet' }}</span>
-                    </span>
-                    @if (conversation.unread_count) { <span class="unread-count">{{ conversation.unread_count }}</span> }
-                  </button>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
-        @if (outgoingRequests.length) {
-          <section>
-            <h2 class="border-b border-netrust-line bg-netrust-paper px-4 py-3 text-xs font-bold">Requests sent</h2>
-            <ul class="m-0 list-none p-0">
-              @for (conversation of outgoingRequests; track conversation.id) {
-                <li class="border-b border-netrust-line">
-                  <button type="button" class="inbox-item" (click)="openConversation(conversation)">
-                    <span class="avatar">{{ initials(conversation.counterpart_name) }}</span>
-                    <span class="min-w-0 flex-1 text-left"><strong class="block truncate text-sm">{{ conversation.counterpart_name }}</strong><span class="mt-1 block text-xs text-netrust-muted">Waiting for a response</span></span>
-                  </button>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
-        @if (!conversations().length) {
-          <div class="px-5 py-10 text-center">
-            <h2 class="font-display text-xl">Your inbox is clear</h2>
-            <p class="mt-2 text-sm text-netrust-muted">Start a request from a member’s public profile.</p>
+      <div class="inbox-scroll">
+        @if (loading()) {
+          <div class="space-y-3 p-4" role="status" aria-label="Loading messages">
+            @for (i of [1, 2, 3]; track i) {
+              <div class="flex items-center gap-3"><div class="skeleton h-10 w-10 rounded-full"></div><div class="flex-1 space-y-2"><div class="skeleton h-3 w-2/3 rounded"></div><div class="skeleton h-3 w-1/2 rounded"></div></div></div>
+            }
           </div>
+        } @else if (!error()) {
+          @if (incomingRequests.length) {
+            <section>
+              <h3 class="inbox-section-label">Requests for you <span class="ws-count">{{ incomingRequests.length }}</span></h3>
+              <ul class="ws-list">
+                @for (conversation of incomingRequests; track conversation.id) {
+                  <li>
+                    <button type="button" class="inbox-item" [class.is-selected]="selectedId() === conversation.id" (click)="openConversation(conversation)">
+                      <span class="ws-avatar" [attr.data-tone]="tone(conversation.id)">{{ initials(conversation.counterpart_name) }}</span>
+                      <span class="min-w-0 flex-1 text-left"><strong class="block truncate text-sm">{{ conversation.counterpart_name }}</strong><span class="mt-0.5 block text-xs font-medium text-[var(--amber)]">Wants to start a chat</span></span>
+                      <span class="request-dot" aria-hidden="true"></span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (acceptedConversations.length) {
+            <section>
+              <h3 class="inbox-section-label">Chats</h3>
+              <ul class="ws-list">
+                @for (conversation of acceptedConversations; track conversation.id) {
+                  <li>
+                    <button type="button" class="inbox-item" [class.is-selected]="selectedId() === conversation.id" (click)="openConversation(conversation)">
+                      <span class="ws-avatar" [attr.data-tone]="tone(conversation.id)">
+                        {{ initials(conversation.counterpart_name) }}
+                        @if (conversation.counterpart_photo_url) { <img [src]="conversation.counterpart_photo_url" alt="" (error)="$any($event.target).style.display = 'none'" /> }
+                      </span>
+                      <span class="min-w-0 flex-1 text-left">
+                        <strong class="block truncate text-sm">{{ conversation.counterpart_name }}</strong>
+                        <span class="mt-0.5 block truncate text-xs" [class]="conversation.unread_count ? 'font-semibold text-[var(--ink-2)]' : 'text-[var(--muted)]'">{{ conversation.last_message || 'No messages yet' }}</span>
+                      </span>
+                      @if (conversation.unread_count) { <span class="unread-count">{{ conversation.unread_count }}</span> }
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (outgoingRequests.length) {
+            <section>
+              <h3 class="inbox-section-label">Requests sent</h3>
+              <ul class="ws-list">
+                @for (conversation of outgoingRequests; track conversation.id) {
+                  <li>
+                    <button type="button" class="inbox-item" [class.is-selected]="selectedId() === conversation.id" (click)="openConversation(conversation)">
+                      <span class="ws-avatar" [attr.data-tone]="tone(conversation.id)">{{ initials(conversation.counterpart_name) }}</span>
+                      <span class="min-w-0 flex-1 text-left"><strong class="block truncate text-sm">{{ conversation.counterpart_name }}</strong><span class="mt-0.5 flex items-center gap-1 text-xs text-[var(--muted)]"><app-icon name="clock" [size]="12" /> Waiting for a response</span></span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (!conversations().length) {
+            <div class="inbox-empty">
+              <span class="ws-empty-icon"><app-icon name="message" [size]="20" /></span>
+              <p class="ws-empty-title">Your inbox is clear</p>
+              <p class="ws-empty-text">Find someone in the directory and send a chat request from their profile.</p>
+              <a routerLink="/directory" class="ws-btn-quiet mt-4"><app-icon name="search" [size]="15" /> Browse the directory</a>
+            </div>
+          }
         }
-      }
+      </div>
     </aside>
 
-    <section class="thread-panel flex min-w-0 flex-col" [class.mobile-hidden]="selectedId() === null" aria-label="Conversation">
+    <section class="thread-panel" [class.mobile-hidden]="selectedId() === null" aria-label="Conversation">
       @if (selectedConversation; as conversation) {
-        <header class="flex flex-wrap items-center gap-3 border-b border-netrust-line px-4 py-3 sm:px-6">
-          <button type="button" class="back-button md:hidden" aria-label="Back to inbox" (click)="backToInbox()">←</button>
-          @if (conversation.counterpart_photo_url) {
-            <img class="avatar object-cover" [src]="conversation.counterpart_photo_url" alt="" />
-          } @else { <span class="avatar">{{ initials(conversation.counterpart_name) }}</span> }
-          <div class="min-w-0 flex-1"><h2 class="truncate text-sm font-bold">{{ conversation.counterpart_name }}</h2><p class="text-xs text-netrust-muted">{{ conversation.status === 'accepted' ? 'Member' : 'Message request' }}</p></div>
-          <button type="button" class="quiet-action" (click)="toggleBlock(conversation)">{{ conversation.blocked_by_me ? 'Unblock' : 'Block' }}</button>
-          <button type="button" class="quiet-action" (click)="reportOpen.set(!reportOpen())">Report</button>
+        <header class="thread-header">
+          <button type="button" class="ws-icon-btn md:hidden" aria-label="Back to inbox" (click)="backToInbox()"><app-icon name="chevron-left" [size]="18" /></button>
+          <span class="ws-avatar" [attr.data-tone]="tone(conversation.id)">
+            {{ initials(conversation.counterpart_name) }}
+            @if (conversation.counterpart_photo_url) { <img [src]="conversation.counterpart_photo_url" alt="" (error)="$any($event.target).style.display = 'none'" /> }
+          </span>
+          <div class="min-w-0 flex-1">
+            <h2 class="truncate text-[15px] font-bold text-[var(--ink)]">{{ conversation.counterpart_name }}</h2>
+            <p class="text-xs text-[var(--muted)]">{{ conversation.status === 'accepted' ? 'Private chat' : 'Message request' }}</p>
+          </div>
+          <button type="button" class="ws-btn-quiet ws-btn-sm" (click)="toggleBlock(conversation)"><app-icon name="ban" [size]="14" /> <span class="max-sm:sr-only">{{ conversation.blocked_by_me ? 'Unblock' : 'Block' }}</span></button>
+          <button type="button" class="ws-btn-quiet ws-btn-sm" [attr.aria-expanded]="reportOpen()" (click)="reportOpen.set(!reportOpen())"><app-icon name="flag" [size]="14" /> <span class="max-sm:sr-only">Report</span></button>
         </header>
 
         @if (reportOpen()) {
-          <form class="grid gap-3 border-b border-netrust-line bg-red-50/50 p-4 sm:grid-cols-[160px_1fr_auto] sm:items-end" (ngSubmit)="reportConversation(conversation)">
-            <label class="flex flex-col gap-1 text-xs font-bold">Reason
-              <select name="reportReason" [(ngModel)]="reportReason" class="!min-h-10 !bg-white !text-xs"><option value="spam">Spam</option><option value="harassment">Harassment</option><option value="unsafe">Unsafe content</option><option value="other">Other</option></select>
+          <form class="report-form" (ngSubmit)="reportConversation(conversation)">
+            <label>Reason
+              <select name="reportReason" [(ngModel)]="reportReason"><option value="spam">Spam</option><option value="harassment">Harassment</option><option value="unsafe">Unsafe content</option><option value="other">Other</option></select>
             </label>
-            <label class="flex flex-col gap-1 text-xs font-bold">Details <span class="font-normal text-netrust-muted">Optional</span>
-              <input name="reportDetails" [(ngModel)]="reportDetails" maxlength="1000" class="!min-h-10 !bg-white !text-xs" />
+            <label>Details <span class="font-normal text-[var(--subtle)]">Optional</span>
+              <input name="reportDetails" [(ngModel)]="reportDetails" maxlength="1000" />
             </label>
-            <button type="submit" class="!min-h-10 !bg-red-800 !px-3 !text-xs">Send report</button>
+            <button type="submit" class="report-submit">Send report</button>
           </form>
         }
 
         @if (conversation.status === 'pending') {
-          <div class="border-b border-netrust-line bg-netrust-paper px-5 py-8 sm:px-8">
+          <div class="thread-state">
             @if (conversation.blocked_by_me || conversation.blocked_by_them) {
-              <h3 class="font-display text-xl">Messaging is blocked</h3>
-              <p class="mt-2 text-sm text-netrust-muted">Unblock this member before accepting or continuing this request.</p>
+              <span class="ws-empty-icon"><app-icon name="ban" [size]="20" /></span>
+              <h3 class="ws-empty-title">Messaging is blocked</h3>
+              <p class="ws-empty-text">Unblock this member before accepting or continuing this request.</p>
             } @else if (conversation.recipient_id === currentProfileId) {
-              <h3 class="font-display text-xl">Message request</h3>
-              <p class="mt-2 max-w-xl text-sm leading-6 text-netrust-muted">Accept to open a private chat. Until then, messages cannot be sent.</p>
-              <div class="mt-4 flex flex-wrap gap-2"><button type="button" (click)="respondToRequest(conversation, true)">Accept request</button><button type="button" class="!border-netrust-line !bg-white !text-netrust-ink" (click)="respondToRequest(conversation, false)">Decline</button></div>
+              <span class="ws-empty-icon"><app-icon name="user-plus" [size]="20" /></span>
+              <h3 class="ws-empty-title">{{ conversation.counterpart_name }} wants to chat</h3>
+              <p class="ws-empty-text">Accept to open a private chat. Until then, no messages can be sent either way.</p>
+              <div class="mt-5 flex flex-wrap justify-center gap-2"><button type="button" class="ws-btn-pill" (click)="respondToRequest(conversation, true)">Accept request</button><button type="button" class="ws-btn-quiet" (click)="respondToRequest(conversation, false)">Decline</button></div>
             } @else {
-              <h3 class="font-display text-xl">Request sent</h3><p class="mt-2 text-sm text-netrust-muted">Chat opens if {{ conversation.counterpart_name }} accepts.</p>
-              <button type="button" class="mt-4 !border-netrust-line !bg-white !text-netrust-ink" (click)="cancelRequest(conversation)">Cancel request</button>
+              <span class="ws-empty-icon"><app-icon name="clock" [size]="20" /></span>
+              <h3 class="ws-empty-title">Request sent</h3>
+              <p class="ws-empty-text">The chat opens if {{ conversation.counterpart_name }} accepts.</p>
+              <button type="button" class="ws-btn-quiet mt-5" (click)="cancelRequest(conversation)">Cancel request</button>
             }
           </div>
         } @else if (conversation.blocked_by_them) {
-          <p class="m-auto max-w-sm px-6 py-10 text-center text-sm text-netrust-muted">Messaging is unavailable because this member has blocked you.</p>
+          <div class="thread-state"><span class="ws-empty-icon"><app-icon name="ban" [size]="20" /></span><p class="ws-empty-text">Messaging is unavailable because this member has blocked you.</p></div>
         } @else if (conversation.blocked_by_me) {
-          <p class="m-auto max-w-sm px-6 py-10 text-center text-sm text-netrust-muted">You have blocked this member. Unblock them to resume messaging.</p>
+          <div class="thread-state"><span class="ws-empty-icon"><app-icon name="ban" [size]="20" /></span><p class="ws-empty-text">You have blocked this member. Unblock them to resume messaging.</p></div>
         } @else {
-          <div class="flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite" aria-label="Messages">
-            @if (hasOlderMessages()) { <div class="text-center"><button type="button" class="!min-h-9 !w-auto !border-netrust-line !bg-white !px-3 !py-1.5 !text-xs !text-netrust-green" (click)="loadOlderMessages()">Load older messages</button></div> }
-            @if (loadingMessages()) { <p class="text-center text-xs text-netrust-muted">Loading conversation…</p> }
+          <div class="thread-messages" aria-live="polite" aria-label="Messages">
+            @if (hasOlderMessages()) { <div class="text-center"><button type="button" class="ws-btn-quiet ws-btn-sm" (click)="loadOlderMessages()">Load older messages</button></div> }
+            @if (loadingMessages()) { <p class="text-center text-xs text-[var(--muted)]">Loading conversation…</p> }
             @for (message of messages(); track message.id) {
               <article class="message-row" [class.message-mine]="message.sender_id === currentProfileId">
                 <div class="message-bubble" [class.message-bubble-mine]="message.sender_id === currentProfileId">
-                  <p class="whitespace-pre-wrap break-words text-sm leading-5">{{ message.body }}</p>
-                  <time class="mt-1 block text-right text-[11px] opacity-70" [attr.datetime]="message.created_at">{{ messageTime(message.created_at) }}</time>
+                  <p class="whitespace-pre-wrap break-words text-sm leading-relaxed">{{ message.body }}</p>
+                  <time class="message-time" [attr.datetime]="message.created_at">{{ messageTime(message.created_at) }}</time>
                 </div>
               </article>
             } @empty {
-              @if (!loadingMessages()) { <p class="m-auto max-w-sm py-12 text-center text-sm text-netrust-muted">No messages yet. Say hello to start the conversation.</p> }
+              @if (!loadingMessages()) {
+                <div class="thread-state">
+                  <span class="ws-empty-icon"><app-icon name="sparkles" [size]="20" /></span>
+                  <p class="ws-empty-title">Say hello</p>
+                  <p class="ws-empty-text">This is the start of your chat with {{ conversation.counterpart_name }}.</p>
+                </div>
+              }
             }
           </div>
-          <form class="border-t border-netrust-line p-3 sm:p-4" (ngSubmit)="sendMessage()">
+          <form class="composer" (ngSubmit)="sendMessage()">
             <label class="sr-only" for="message-draft">Write a message</label>
-            <div class="flex items-end gap-2">
-              <textarea id="message-draft" name="draft" [ngModel]="draft()" (ngModelChange)="draft.set($event)" maxlength="2000" rows="2" placeholder="Write a message…" class="!min-h-12 flex-1 resize-none !text-sm"></textarea>
-              <button type="submit" [disabled]="sending() || !draft().trim() || draft().length > 2000" class="!min-h-12 !w-auto !px-4">{{ sending() ? 'Sending…' : 'Send' }}</button>
+            <div class="composer-box">
+              <textarea id="message-draft" name="draft" [ngModel]="draft()" (ngModelChange)="draft.set($event)" maxlength="2000" rows="1" placeholder="Write a message…"></textarea>
+              <button type="submit" class="composer-send" [disabled]="sending() || !draft().trim() || draft().length > 2000" [attr.aria-label]="sending() ? 'Sending' : 'Send message'"><app-icon name="send" [size]="17" /></button>
             </div>
-            <p class="mt-1 text-right text-[11px] text-netrust-muted">{{ draft().length }}/2000</p>
+            @if (draft().length > 1800) { <p class="mt-1 text-right text-[11px] text-[var(--muted)]">{{ draft().length }}/2000</p> }
           </form>
         }
       } @else {
-        <div class="m-auto max-w-sm px-6 py-12 text-center">
-          <h2 class="font-display text-2xl">Select a conversation</h2>
-          <p class="mt-2 text-sm text-netrust-muted">Your accepted chats and message requests appear here.</p>
+        <div class="thread-state thread-welcome">
+          <div class="welcome-art" aria-hidden="true">
+            <span class="bubble bubble-a"><i></i><i class="short"></i></span>
+            <span class="bubble bubble-b"><i></i><i class="short"></i></span>
+          </div>
+          <h2 class="mt-6 text-xl font-bold tracking-tight text-[var(--ink)]">Select a conversation</h2>
+          <p class="ws-empty-text">Chats stay private between you and the member. Nobody can message you until you accept their request.</p>
+          <ol class="welcome-steps">
+            <li><span>1</span>Find someone in the directory</li>
+            <li><span>2</span>Send a chat request from their profile</li>
+            <li><span>3</span>Chat once they accept</li>
+          </ol>
         </div>
       }
     </section>

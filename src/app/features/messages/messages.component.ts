@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { RealtimeService } from '../../core/services/realtime.service';
@@ -11,7 +12,7 @@ import { DirectConversation, DirectMessage, DirectMessageReport } from '../../co
 @Component({
   selector: 'app-messages',
   standalone: true,
-  imports: [CommonModule, FormsModule, DashboardShellComponent],
+  imports: [CommonModule, FormsModule, RouterLink, DashboardShellComponent, IconComponent],
   templateUrl: './messages.component.html',
   styleUrl: './messages.component.scss',
 })
@@ -64,6 +65,16 @@ export class MessagesComponent implements OnDestroy {
   get outgoingRequests() {
     const profileId = this.auth.profile()?.id;
     return this.conversations().filter((item) => item.status === 'pending' && item.requester_id === profileId);
+  }
+
+  get unreadTotal() {
+    return this.conversations().reduce((total, item) => total + (item.unread_count ?? 0), 0);
+  }
+
+  tone(id: string) {
+    let hash = 0;
+    for (const char of id ?? '') hash = (hash * 31 + char.charCodeAt(0)) | 0;
+    return Math.abs(hash) % 4;
   }
 
   get acceptedConversations() {

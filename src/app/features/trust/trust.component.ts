@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { RealtimeService } from '../../core/services/realtime.service';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { DashboardShellComponent } from '../../shared/dashboard-shell/dashboard-shell.component';
 import {
   Attestation,
@@ -28,8 +29,9 @@ interface TrustOverview {
 @Component({
   selector: 'app-trust',
   standalone: true,
-  imports: [CommonModule, FormsModule, DashboardShellComponent],
+  imports: [CommonModule, FormsModule, DashboardShellComponent, IconComponent],
   templateUrl: './trust.component.html',
+  styleUrl: './trust.component.scss',
 })
 export class TrustComponent implements OnDestroy {
   private readonly api = inject(ApiService);
@@ -107,6 +109,30 @@ export class TrustComponent implements OnDestroy {
   get outgoingReferences() {
     const profileId = this.auth.profile()?.id;
     return this.memberReferences().filter((reference) => reference.requester_id === profileId);
+  }
+
+  /** Accepted references other members wrote for you. */
+  get referencesAboutMe() {
+    return this.outgoingReferences.filter((reference) => reference.status === 'accepted');
+  }
+
+  get verifiedHomeCells() {
+    return this.homeCellMemberships().filter((membership) => membership.status === 'verified').length;
+  }
+
+  get approvedTestimonials() {
+    return this.testimonials().filter((testimonial) => testimonial.status === 'approved').length;
+  }
+
+  initials(name: string | null | undefined) {
+    const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?';
+  }
+
+  tone(id: string) {
+    let hash = 0;
+    for (const char of id ?? '') hash = (hash * 31 + char.charCodeAt(0)) | 0;
+    return Math.abs(hash) % 4;
   }
 
   canRequestHomeCell(id: string) {

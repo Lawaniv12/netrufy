@@ -8,7 +8,8 @@ import { CommunityGroup, DirectMessageReport } from '../../core/models/models';
 import { DashboardShellComponent, DashboardNavItem } from '../../shared/dashboard-shell/dashboard-shell.component';
 import { StatCardComponent, StatCardTone } from '../../shared/stat-card/stat-card.component';
 import { ActivityFeedComponent, ActivityItem } from '../../shared/activity-feed/activity-feed.component';
-import { ModerationQueueComponent, ModerationQueueItem } from '../../shared/moderation-queue/moderation-queue.component';
+import { ModerationQueueItem } from '../../shared/moderation-queue/moderation-queue.component';
+import { IconComponent, IconName } from '../../shared/icon/icon.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 
 type AdminTab = 'invites' | 'groups' | 'reports';
@@ -20,8 +21,9 @@ type AdminTab = 'invites' | 'groups' | 'reports';
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, DashboardShellComponent, StatCardComponent, ActivityFeedComponent, ModerationQueueComponent, EmptyStateComponent, RouterLink],
+  imports: [CommonModule, FormsModule, DashboardShellComponent, StatCardComponent, ActivityFeedComponent, EmptyStateComponent, IconComponent, RouterLink],
   templateUrl: './admin.component.html',
+  styleUrl: './admin.component.scss',
 })
 export class AdminComponent {
   readonly auth = inject(AuthService);
@@ -80,6 +82,20 @@ export class AdminComponent {
     if (limit === null || used < limit) return null;
     return `Your ${sub.plan.name} plan allows ${limit} ${homeCell ? 'Home Cells' : 'Units'}, and all ${limit} are in use. Upgrade the plan to add more.`;
   });
+
+  readonly unitGroups = computed(() => this.groups().filter((group) => group.kind === 'unit'));
+  readonly homeCellGroups = computed(() => this.groups().filter((group) => group.kind === 'home_cell'));
+
+  reportCount(status: DirectMessageReport['status']) {
+    return this.messageReports().filter((report) => report.status === status).length;
+  }
+
+  usageIcon(label: string): IconName {
+    if (label === 'Units') return 'layers';
+    if (label === 'Home Cells') return 'home';
+    if (label === 'Members') return 'users';
+    return 'message';
+  }
 
   usagePercent(used: number, limit: number | null) {
     return limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;

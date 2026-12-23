@@ -8,115 +8,143 @@
   [userInitials]="getUserInitials(auth.profile()?.full_name ?? 'Admin')"
   [navItems]="navItems"
 >
+  @if (saved()) {
+    <p role="status" class="ws-notice ws-notice-success mb-4"><app-icon name="check-circle" [size]="18" /> {{ saved() }}</p>
+  }
+  @if (error()) {
+    <p role="alert" class="ws-notice ws-notice-error mb-4"><app-icon name="info" [size]="18" /> {{ error() }}</p>
+  }
+
+  @if (auth.church(); as church) {
+    @if (auth.needsSetup()) {
+      <section class="setup-callout mb-6">
+        <span class="ws-icon" data-tone="dark"><app-icon name="sparkles" [size]="20" /></span>
+        <div class="min-w-0 flex-1">
+          <h2 class="text-base font-bold text-[var(--brand)]">Finish setting up {{ church.name }}</h2>
+          <p class="mt-0.5 text-sm text-[var(--brand-700)]">Add your units, name a head for each, and get the links to share with members.</p>
+        </div>
+        <a routerLink="/setup" class="btn btn-primary btn-sm">Continue setup <app-icon name="arrow-right" [size]="16" class="btn-arrow" /></a>
+      </section>
+    } @else if (auth.isChurchAdmin()) {
+      <section class="church-hero mb-6" aria-label="Your church">
+        <div class="church-hero-main">
+          <span class="church-mark" aria-hidden="true"><app-icon name="church" [size]="24" /></span>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--lime)]">Your church on Netrufy</p>
+            <h2 class="mt-1 truncate text-2xl font-bold tracking-tight text-white">{{ church.name }}</h2>
+            <p class="mt-1 flex items-center gap-1.5 text-sm text-white/70"><app-icon name="globe" [size]="14" /> netrufy · /c/{{ church.slug }}</p>
+          </div>
+        </div>
+        <div class="church-hero-links">
+          <a [routerLink]="['/c', church.slug]" class="hero-link"><app-icon name="users" [size]="16" /> Church directory</a>
+          <a [routerLink]="['/c', church.slug, 'apply']" class="hero-link"><app-icon name="user-plus" [size]="16" /> Application form</a>
+          <a routerLink="/setup" class="hero-link"><app-icon name="layers" [size]="16" /> Units &amp; unit heads</a>
+        </div>
+      </section>
+    }
+  }
+
   <div id="overview" class="mb-6 grid scroll-mt-48 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
     @for (stat of dashboardStats(); track stat.label) {
       <app-stat-card [label]="stat.label" [value]="stat.value" [description]="stat.description" [delta]="stat.delta" [icon]="stat.icon" [tone]="stat.tone" />
     }
   </div>
 
-  @if (auth.church(); as church) {
-    @if (auth.needsSetup()) {
-      <section class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-        <div>
-          <h2 class="text-base font-semibold text-emerald-950">Finish setting up {{ church.name }}</h2>
-          <p class="mt-1 text-sm text-emerald-900">Add your units, name a head for each, and get the links to share with members.</p>
-        </div>
-        <a routerLink="/setup" class="inline-flex min-h-10 items-center rounded-lg bg-emerald-800 px-4 text-sm font-bold text-white no-underline hover:bg-emerald-900">Continue setup</a>
-      </section>
-    } @else if (auth.isChurchAdmin()) {
-      <p class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
-        <span>Your church's page: <a [routerLink]="['/c', church.slug]" class="font-semibold text-emerald-800">/c/{{ church.slug }}</a></span>
-        <a [routerLink]="['/c', church.slug, 'apply']" class="font-semibold text-emerald-800">Application form</a>
-        <a routerLink="/setup" class="font-semibold text-emerald-800">Units &amp; unit heads</a>
-      </p>
-    }
-  }
-
   @if (subscription(); as sub) {
-    <section id="plan" class="mb-6 scroll-mt-48 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.04)]">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Plan & usage</p>
-          <h2 class="mt-1 text-xl font-semibold tracking-tight text-slate-900">
-            {{ sub.plan.name }} plan
-            <span class="ml-2 rounded-full px-2.5 py-0.5 align-middle text-xs font-bold"
-              [class]="sub.state === 'trial' || sub.state === 'active' ? 'bg-emerald-50 text-emerald-800' : sub.state === 'grace' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'">
-              {{ sub.status === 'comped' ? 'Complimentary' : stateLabels[sub.state] }}
-            </span>
-          </h2>
-          <p class="mt-1 text-sm text-slate-500">
-            @if (sub.state === 'trial') {
-              {{ sub.days_left }} {{ sub.days_left === 1 ? 'day' : 'days' }} left in your free trial (ends {{ sub.access_ends_at | date: 'd MMM y' }}).
-            } @else if (sub.state === 'grace') {
-              Payment is overdue. Netrufy becomes read-only on {{ sub.grace_ends_at | date: 'd MMM y' }}.
-            } @else if (sub.state === 'read_only' || sub.state === 'archived') {
-              The subscription has ended. Renew the plan to make changes again.
-            } @else if (sub.access_ends_at) {
-              Paid until {{ sub.access_ends_at | date: 'd MMM y' }}.
-            } @else {
-              No renewal date.
-            }
-          </p>
+    <section id="plan" class="ws-card mb-6 scroll-mt-48 overflow-hidden" aria-labelledby="plan-heading">
+      <div class="plan-top">
+        <div class="ws-head">
+          <span class="ws-icon" data-tone="lime"><app-icon name="briefcase" [size]="20" /></span>
+          <div class="ws-head-text">
+            <p class="ws-eyebrow">Plan &amp; usage</p>
+            <h2 id="plan-heading" class="ws-title flex flex-wrap items-center gap-2">
+              {{ sub.plan.name }} plan
+              <span class="ws-pill !normal-case" [attr.data-status]="sub.state === 'trial' || sub.state === 'active' ? 'active' : sub.state === 'grace' ? 'rejected' : 'pending'">
+                {{ sub.status === 'comped' ? 'Complimentary' : stateLabels[sub.state] }}
+              </span>
+            </h2>
+            <p class="ws-desc">
+              @if (sub.state === 'trial') {
+                {{ sub.days_left }} {{ sub.days_left === 1 ? 'day' : 'days' }} left in your free trial (ends {{ sub.access_ends_at | date: 'd MMM y' }}).
+              } @else if (sub.state === 'grace') {
+                Payment is overdue. Netrufy becomes read-only on {{ sub.grace_ends_at | date: 'd MMM y' }}.
+              } @else if (sub.state === 'read_only' || sub.state === 'archived') {
+                The subscription has ended. Renew the plan to make changes again.
+              } @else if (sub.access_ends_at) {
+                Paid until {{ sub.access_ends_at | date: 'd MMM y' }}.
+              } @else if (sub.status === 'comped') {
+                Provided free of charge, with no renewal date.
+              } @else {
+                No renewal date.
+              }
+            </p>
+          </div>
         </div>
-        <div class="text-right">
+        <div class="plan-price">
           @if (sub.plan.monthly_price_naira) {
-            <p class="text-lg font-semibold text-slate-900">₦{{ sub.plan.monthly_price_naira | number }}<span class="text-xs font-normal text-slate-500"> / month</span></p>
+            <p class="text-[26px] font-bold tracking-tight text-[var(--ink)]">₦{{ sub.plan.monthly_price_naira | number }}<span class="text-sm font-medium text-[var(--muted)]"> / month</span></p>
           }
-          <button type="button" disabled class="mt-2 !w-auto" title="Online payment arrives in the next release">Change plan · coming soon</button>
+          <button type="button" disabled class="ws-btn-quiet mt-2" title="Online payment arrives in the next release">Change plan · coming soon</button>
         </div>
       </div>
 
-      <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="usage-grid">
         @for (row of usageRows(); track row.label) {
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <div class="flex items-baseline justify-between gap-2">
-              <span class="text-xs font-semibold text-slate-600">{{ row.label }}</span>
-              <span class="text-sm font-semibold text-slate-900">{{ row.used | number }}<span class="text-xs font-normal text-slate-500"> / {{ row.limit === null ? 'Unlimited' : (row.limit | number) }}</span></span>
+          <div class="usage-tile">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--ink-2)]"><app-icon [name]="usageIcon(row.label)" [size]="15" class="text-[var(--subtle)]" /> {{ row.label }}</span>
+              @if (row.limit !== null) { <span class="text-xs font-semibold text-[var(--subtle)]">{{ usagePercent(row.used, row.limit) }}%</span> }
             </div>
-            @if (row.limit !== null) {
-              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200" role="presentation">
-                <div class="h-full rounded-full" [class]="usagePercent(row.used, row.limit) >= 100 ? 'bg-red-500' : usagePercent(row.used, row.limit) >= 80 ? 'bg-amber-500' : 'bg-emerald-600'" [style.width.%]="usagePercent(row.used, row.limit)"></div>
-              </div>
-            }
+            <p class="mt-2 text-xl font-bold tracking-tight text-[var(--ink)]">{{ row.used | number }}<span class="text-sm font-medium text-[var(--muted)]"> / {{ row.limit === null ? 'Unlimited' : (row.limit | number) }}</span></p>
+            <div class="usage-track" role="presentation">
+              @if (row.limit !== null) {
+                <span [class]="usagePercent(row.used, row.limit) >= 100 ? 'is-full' : usagePercent(row.used, row.limit) >= 80 ? 'is-high' : ''" [style.width.%]="usagePercent(row.used, row.limit)"></span>
+              } @else {
+                <span class="is-unlimited" style="width: 100%"></span>
+              }
+            </div>
           </div>
         }
       </div>
-      <p class="mt-4 text-xs text-slate-500">
-        Member messaging: {{ sub.plan.messaging ? 'included' : 'not included' }} ·
-        References and guarantor checks: {{ sub.plan.references ? 'included' : 'not included' }}
-      </p>
+
+      <div class="plan-features">
+        <span [class.is-off]="!sub.plan.messaging"><app-icon [name]="sub.plan.messaging ? 'check' : 'x'" [size]="14" [stroke]="2.5" /> Member messaging</span>
+        <span [class.is-off]="!sub.plan.references"><app-icon [name]="sub.plan.references ? 'check' : 'x'" [size]="14" [stroke]="2.5" /> References and guarantor checks</span>
+      </div>
     </section>
   }
 
-  <div class="mb-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-    <section id="membership" class="scroll-mt-48 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.04)]">
-      <div class="mb-5 flex items-center justify-between gap-3">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Member access</p>
-          <h2 class="mt-1 text-xl font-semibold tracking-tight text-slate-900">Invite a new member</h2>
+  <div class="mb-6 grid items-start gap-6 xl:grid-cols-[1.5fr_1fr]">
+    <section id="membership" class="ws-card ws-pad scroll-mt-48" aria-labelledby="invite-heading">
+      <div class="ws-head">
+        <span class="ws-icon"><app-icon name="mail" [size]="20" /></span>
+        <div class="ws-head-text">
+          <p class="ws-eyebrow">Member access</p>
+          <h2 id="invite-heading" class="ws-title">Invite a new member</h2>
+          <p class="ws-desc">Create a single-use sign-up link. It expires after 7 days.</p>
         </div>
       </div>
 
-      <form class="space-y-4" (ngSubmit)="createInvite()">
-        <label class="text-sm font-medium text-slate-700">Assign a group
-          <select name="inviteGroupId" [(ngModel)]="inviteGroupId" class="mt-1">
+      <form class="invite-form" (ngSubmit)="createInvite()">
+        <label>Add them to a group
+          <select name="inviteGroupId" [(ngModel)]="inviteGroupId">
             <option value="">Choose later</option>
             @for (group of groups(); track group.id) {
-              <option [value]="group.id">{{ group.kind === 'home_cell' ? 'Home Cell' : 'Unit' }} · {{ group.name }}</option>
+              <option [value]="group.id">{{ group.kind === 'home_cell' ? 'Home cell' : 'Unit' }} · {{ group.name }}</option>
             }
           </select>
         </label>
-        <button type="submit" [disabled]="creatingInvite()" class="!w-auto">{{ creatingInvite() ? 'Creating link…' : 'Create invitation' }}</button>
+        <button type="submit" class="ws-btn-pill" [disabled]="creatingInvite()"><app-icon name="link" [size]="16" /> {{ creatingInvite() ? 'Creating link…' : 'Create invitation' }}</button>
       </form>
 
       @if (inviteUrl()) {
-        <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <p class="text-sm font-semibold text-emerald-900">Share this signup link</p>
-          <input class="mt-3 min-h-11 w-full rounded-lg border border-emerald-200 bg-white px-3 text-xs text-slate-700" [value]="inviteUrl()" readonly />
-          <div class="mt-3 flex flex-wrap items-center gap-3">
-            <button type="button" (click)="copyInvite()" class="!w-auto">Copy link</button>
-            <span class="text-xs text-emerald-800">Expires {{ inviteExpiresAt() | date:'medium' }}</span>
+        <div class="invite-result">
+          <p class="flex items-center gap-2 text-sm font-bold text-[var(--brand)]"><app-icon name="check-circle" [size]="17" /> Invitation ready</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <input class="min-w-0 flex-[1_1_240px] !text-[13px]" [value]="inviteUrl()" readonly aria-label="Sign-up invitation link" />
+            <button type="button" class="ws-btn-pill shrink-0" (click)="copyInvite()"><app-icon name="copy" [size]="15" /> Copy link</button>
           </div>
+          <p class="mt-2 flex items-center gap-1.5 text-xs text-[var(--brand-700)]"><app-icon name="clock" [size]="13" /> Expires {{ inviteExpiresAt() | date:'medium' }}</p>
         </div>
       }
     </section>
@@ -124,131 +152,140 @@
     <app-activity-feed [items]="recentActivity()" />
   </div>
 
-  <div class="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-    <section id="groups" class="scroll-mt-48 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.04)]">
-      <div class="mb-5 flex items-center justify-between gap-3">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Governance</p>
-          <h2 class="mt-1 text-xl font-semibold tracking-tight text-slate-900">Groups & leaders</h2>
+  <section id="groups" class="ws-card ws-pad mb-6 scroll-mt-48" aria-labelledby="groups-heading">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="ws-head">
+        <span class="ws-icon" data-tone="blue"><app-icon name="layers" [size]="20" /></span>
+        <div class="ws-head-text">
+          <p class="ws-eyebrow">Governance</p>
+          <h2 id="groups-heading" class="ws-title">Groups &amp; leaders</h2>
+          <p class="ws-desc">Units are departments such as Choir or Media. Home cells are small groups with their own leader.</p>
         </div>
       </div>
-
-      <div class="grid gap-4 lg:grid-cols-2">
-        <form (ngSubmit)="createGroup()" class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <label class="text-sm font-medium text-slate-700">Group type
-            <select name="groupKind" [(ngModel)]="groupKind" class="mt-1">
-              <option value="unit">Unit</option>
-              <option value="home_cell">Home Cell</option>
-            </select>
-          </label>
-          <label class="text-sm font-medium text-slate-700">Group name
-            <input name="groupName" [(ngModel)]="groupName" class="mt-1" required />
-          </label>
-          @if (groupLimitMessage(); as limitMessage) {
-            <p class="text-xs font-medium text-amber-800">{{ limitMessage }}</p>
-          }
-          <button type="submit" class="!w-auto" [disabled]="!!groupLimitMessage()">Create group</button>
-        </form>
-
-        <form (ngSubmit)="assignUnitLeader()" class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <label class="text-sm font-medium text-slate-700">Unit
-            <select name="unitLeaderGroupId" [(ngModel)]="unitLeaderGroupId" class="mt-1" required>
-              <option value="">Select a Unit</option>
-              @for (group of groups(); track group.id) {
-                @if (group.kind === 'unit') {
-                  <option [value]="group.id">{{ group.name }}</option>
-                }
-              }
-            </select>
-          </label>
-          <label class="text-sm font-medium text-slate-700">Leader
-            <select name="unitLeaderProfileId" [(ngModel)]="unitLeaderProfileId" class="mt-1" required>
-              <option value="">Select a leader</option>
-              @for (member of members(); track member.id) {
-                <option [value]="member.id">{{ member.full_name }}</option>
-              }
-            </select>
-          </label>
-          <button type="submit" class="!w-auto">Assign Unit leader</button>
-        </form>
-      </div>
-
-      <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <h3 class="text-sm font-semibold text-slate-800">Home Cell leadership</h3>
-        <form class="mt-4 space-y-4" (ngSubmit)="assignHomeCellLeader()">
-          <div class="grid gap-4 md:grid-cols-2">
-            <label class="text-sm font-medium text-slate-700">Home Cell
-              <select name="leaderGroupId" [(ngModel)]="leaderGroupId" class="mt-1" required>
-                <option value="">Select a Home Cell</option>
-                @for (group of groups(); track group.id) {
-                  @if (group.kind === 'home_cell') {
-                    <option [value]="group.id">{{ group.name }}</option>
-                  }
-                }
-              </select>
-            </label>
-            <label class="text-sm font-medium text-slate-700">Leader
-              <select name="leaderProfileId" [(ngModel)]="leaderProfileId" class="mt-1" required>
-                <option value="">Select a member</option>
-                @for (member of members(); track member.id) {
-                  <option [value]="member.id">{{ member.full_name }}</option>
-                }
-              </select>
-            </label>
-          </div>
-          <button type="submit" class="!w-auto">Assign Home Cell leader</button>
-        </form>
-      </div>
-    </section>
-
-    <app-moderation-queue [items]="moderationItems()" />
-  </div>
-
-  <section id="moderation" class="mt-6 scroll-mt-48 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.04)]">
-    <div class="mb-5 flex items-center justify-between gap-3">
-      <div>
-        <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Safety</p>
-        <h2 class="mt-1 text-xl font-semibold tracking-tight text-slate-900">Message reports</h2>
+      <div class="flex flex-wrap gap-2">
+        <span class="ws-pill !normal-case"><app-icon name="layers" [size]="13" /> {{ unitGroups().length }} units</span>
+        <span class="ws-pill !normal-case"><app-icon name="home" [size]="13" /> {{ homeCellGroups().length }} home cells</span>
       </div>
     </div>
 
-    @if (messageReports().length) {
-      <div class="space-y-3">
-        @for (report of messageReports(); track report.id) {
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p class="text-sm font-semibold text-slate-800">{{ report.reason | titlecase }}</p>
-                <p class="mt-1 text-xs text-slate-500">Reported by {{ report.reporter_name }} about {{ report.reported_member_name }} · {{ report.created_at | date:'medium' }}</p>
-              </div>
-              <span class="inline-flex rounded-full bg-white px-2 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ report.status }}</span>
-            </div>
-            @if (report.message_body) {
-              <blockquote class="mt-3 border-l-2 border-slate-300 pl-3 text-sm text-slate-600">{{ report.message_body }}</blockquote>
-            }
-            <div class="mt-3 flex flex-wrap gap-2">
-              @if (report.status !== 'reviewed') {
-                <button type="button" (click)="updateMessageReport(report, 'reviewed')" class="!w-auto !min-h-9 !px-3 !py-1.5 !text-xs">Mark reviewed</button>
-              }
-              @if (report.status !== 'actioned') {
-                <button type="button" (click)="updateMessageReport(report, 'actioned')" class="!w-auto !min-h-9 !border-red-700 !bg-red-700 !px-3 !py-1.5 !text-xs">Take action</button>
-              }
-              @if (report.status !== 'dismissed') {
-                <button type="button" (click)="updateMessageReport(report, 'dismissed')" class="!w-auto !min-h-9 !border-slate-200 !bg-white !px-3 !py-1.5 !text-xs !text-slate-700">Dismiss</button>
-              }
-            </div>
-          </div>
-        }
+    @if (groups().length) {
+      <div class="group-chips" aria-label="Your groups">
+        @for (group of unitGroups(); track group.id) { <span class="group-chip"><i class="chip-dot"></i>{{ group.name }}</span> }
+        @for (group of homeCellGroups(); track group.id) { <span class="group-chip is-home"><app-icon name="home" [size]="12" />{{ group.name }}</span> }
       </div>
-    } @else {
-      <app-empty-state title="No reports yet" message="Message reports will appear here when members flag content." />
     }
+
+    <div class="governance-grid">
+      <form (ngSubmit)="createGroup()" class="gov-card">
+        <div class="gov-card-head">
+          <span class="gov-icon"><app-icon name="sparkles" [size]="16" /></span>
+          <div><h3>Create a group</h3><p>Add a unit or a home cell.</p></div>
+        </div>
+        <div class="kind-switch" role="radiogroup" aria-label="Group type">
+          <button type="button" role="radio" [attr.aria-checked]="groupKind() === 'unit'" [class.is-active]="groupKind() === 'unit'" (click)="groupKind.set('unit')"><app-icon name="layers" [size]="15" /> Unit</button>
+          <button type="button" role="radio" [attr.aria-checked]="groupKind() === 'home_cell'" [class.is-active]="groupKind() === 'home_cell'" (click)="groupKind.set('home_cell')"><app-icon name="home" [size]="15" /> Home cell</button>
+        </div>
+        <label>Name
+          <input name="groupName" [(ngModel)]="groupName" required [placeholder]="groupKind() === 'unit' ? 'e.g. Media' : 'e.g. Lekki Phase 1'" />
+        </label>
+        @if (groupLimitMessage(); as limitMessage) {
+          <p class="ws-notice ws-notice-info !py-2 !text-xs"><app-icon name="info" [size]="15" /> {{ limitMessage }}</p>
+        }
+        <button type="submit" class="ws-btn-pill gov-submit" [disabled]="!!groupLimitMessage()">Create {{ groupKind() === 'unit' ? 'unit' : 'home cell' }}</button>
+      </form>
+
+      <form (ngSubmit)="assignUnitLeader()" class="gov-card">
+        <div class="gov-card-head">
+          <span class="gov-icon"><app-icon name="shield-check" [size]="16" /></span>
+          <div><h3>Unit leader</h3><p>Leaders review applications for their unit.</p></div>
+        </div>
+        <label>Unit
+          <select name="unitLeaderGroupId" [(ngModel)]="unitLeaderGroupId" required>
+            <option value="">Select a unit</option>
+            @for (group of unitGroups(); track group.id) { <option [value]="group.id">{{ group.name }}</option> }
+          </select>
+        </label>
+        <label>Leader
+          <select name="unitLeaderProfileId" [(ngModel)]="unitLeaderProfileId" required>
+            <option value="">Select a member</option>
+            @for (member of members(); track member.id) { <option [value]="member.id">{{ member.full_name }}</option> }
+          </select>
+        </label>
+        <button type="submit" class="ws-btn-pill gov-submit">Assign unit leader</button>
+      </form>
+
+      <form (ngSubmit)="assignHomeCellLeader()" class="gov-card">
+        <div class="gov-card-head">
+          <span class="gov-icon"><app-icon name="home" [size]="16" /></span>
+          <div><h3>Home cell leader</h3><p>Leaders confirm who belongs to their home cell.</p></div>
+        </div>
+        <label>Home cell
+          <select name="leaderGroupId" [(ngModel)]="leaderGroupId" required [disabled]="!homeCellGroups().length">
+            <option value="">{{ homeCellGroups().length ? 'Select a home cell' : 'No home cells yet' }}</option>
+            @for (group of homeCellGroups(); track group.id) { <option [value]="group.id">{{ group.name }}</option> }
+          </select>
+        </label>
+        <label>Leader
+          <select name="leaderProfileId" [(ngModel)]="leaderProfileId" required>
+            <option value="">Select a member</option>
+            @for (member of members(); track member.id) { <option [value]="member.id">{{ member.full_name }}</option> }
+          </select>
+        </label>
+        <button type="submit" class="ws-btn-pill gov-submit" [disabled]="!homeCellGroups().length">Assign home cell leader</button>
+      </form>
+    </div>
   </section>
 
-  @if (saved()) {
-    <p role="status" class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{{ saved() }}</p>
-  }
-  @if (error()) {
-    <p role="alert" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{{ error() }}</p>
-  }
+  <section id="moderation" class="ws-card ws-pad scroll-mt-48" aria-labelledby="moderation-heading">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="ws-head">
+        <span class="ws-icon" data-tone="dark"><app-icon name="shield-check" [size]="20" /></span>
+        <div class="ws-head-text">
+          <p class="ws-eyebrow">Trust &amp; safety</p>
+          <h2 id="moderation-heading" class="ws-title">Message reports</h2>
+          <p class="ws-desc">Reports members make about private messages. Only admins see them.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="ws-pill !normal-case" [attr.data-status]="reportCount('open') ? 'pending' : null">{{ reportCount('open') }} open</span>
+        <span class="ws-pill !normal-case">{{ reportCount('reviewed') }} reviewed</span>
+        <span class="ws-pill !normal-case">{{ reportCount('actioned') }} actioned</span>
+      </div>
+    </div>
+
+    <div class="mt-5">
+      @if (messageReports().length) {
+        <ul class="ws-list space-y-3">
+          @for (report of messageReports(); track report.id) {
+            <li class="report-card" [class.is-open]="report.status === 'open'">
+              <div class="flex flex-wrap items-start gap-3">
+                <span class="report-icon"><app-icon name="flag" [size]="16" /></span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-bold text-[var(--ink)]">{{ report.reason | titlecase }}</p>
+                  <p class="mt-0.5 text-xs text-[var(--muted)]">{{ report.reporter_name }} reported {{ report.reported_member_name }} · {{ report.created_at | date:'medium' }}</p>
+                </div>
+                <span class="ws-pill" [attr.data-status]="report.status === 'open' ? 'pending' : report.status === 'actioned' ? 'rejected' : report.status === 'reviewed' ? 'active' : null">{{ report.status }}</span>
+              </div>
+              @if (report.message_body) {
+                <blockquote class="report-quote">{{ report.message_body }}</blockquote>
+              }
+              <div class="mt-3 flex flex-wrap gap-2">
+                @if (report.status !== 'reviewed') {
+                  <button type="button" class="ws-btn-quiet ws-btn-sm" (click)="updateMessageReport(report, 'reviewed')"><app-icon name="check" [size]="14" /> Mark reviewed</button>
+                }
+                @if (report.status !== 'actioned') {
+                  <button type="button" class="ws-btn-danger ws-btn-sm" (click)="updateMessageReport(report, 'actioned')"><app-icon name="ban" [size]="14" /> Take action</button>
+                }
+                @if (report.status !== 'dismissed') {
+                  <button type="button" class="ws-btn-quiet ws-btn-sm" (click)="updateMessageReport(report, 'dismissed')">Dismiss</button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state icon="shield-check" title="All clear" message="No one has reported a message. Reports will appear here when members flag content." />
+      }
+    </div>
+  </section>
 </app-dashboard-shell>

@@ -9,6 +9,7 @@ import { RealtimeService } from '../../core/services/realtime.service';
 import { DashboardShellComponent, DashboardNavItem } from '../../shared/dashboard-shell/dashboard-shell.component';
 import { StatCardComponent, StatCardTone } from '../../shared/stat-card/stat-card.component';
 import { ActivityFeedComponent, ActivityItem } from '../../shared/activity-feed/activity-feed.component';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 
 interface UnitApplication {
@@ -50,8 +51,9 @@ type UnitAdminTab = 'applications' | 'members';
 @Component({
   selector: 'app-unit-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, DashboardShellComponent, StatCardComponent, ActivityFeedComponent, EmptyStateComponent],
+  imports: [CommonModule, FormsModule, DashboardShellComponent, StatCardComponent, ActivityFeedComponent, EmptyStateComponent, IconComponent],
   templateUrl: './unit-admin.component.html',
+  styleUrl: './unit-admin.component.scss',
 })
 export class UnitAdminComponent implements OnDestroy {
   readonly auth = inject(AuthService);
@@ -126,6 +128,11 @@ export class UnitAdminComponent implements OnDestroy {
       relativeTo: this.route,
       fragment: tab === 'applications' ? 'applications' : 'roster',
     });
+  }
+
+  telLink(phone: string | null | undefined) {
+    const digits = (phone ?? '').replace(/[^\d+]/g, '');
+    return digits.startsWith('+') ? `tel:${digits}` : `tel:+${digits}`;
   }
 
   getUserInitials(name: string | null | undefined): string {
@@ -207,6 +214,7 @@ export class UnitAdminComponent implements OnDestroy {
   }
 
   async deactivateMember(member: UnitMember) {
+    if (!confirm(`Remove ${member.full_name} from ${member.unit_name}?`)) return;
     this.error.set(null);
     const { error } = await this.api.post('/api/unit-admin/members/deactivate', {
       profile_id: member.profile_id,

@@ -50,6 +50,8 @@ export class StatCardComponent {
   get iconName(): IconName {
     const label = this.label.toLowerCase();
     if (label.includes('home')) return 'home';
+    if (label.includes('leader')) return 'shield-check';
+    if (label.includes('joined') || label.includes('new')) return 'user-plus';
     if (label.includes('unit') || label.includes('group')) return 'layers';
     if (label.includes('report') || label.includes('moderation') || label.includes('trust')) return 'shield-check';
     if (label.includes('application') || label.includes('pending') || label.includes('request')) return 'user-plus';

@@ -65,6 +65,8 @@
 
 /* Signed-out navigation */
 .signed-out-links { display: flex; align-items: center; gap: 6px; }
+.signed-out-links > a { white-space: nowrap; }
+@media (max-width: 359px) { .signed-out-links > a:not(.sign-in-link) { padding-inline: 8px; font-size: 13px; } }
 .signed-out-links > a:not(.sign-in-link) {
   padding: 8px 12px;
   border-radius: 999px;

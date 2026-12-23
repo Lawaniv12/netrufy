@@ -83,7 +83,11 @@ export class DirectoryComponent {
   get serviceOffers() {
     const counts = new Map<string, number>();
     for (const person of this.people()) {
-      for (const service of person.services ?? []) counts.set(service, (counts.get(service) ?? 0) + 1);
+      for (const raw of person.services ?? []) {
+        const service = this.tidy(raw);
+        if (!service || /^etc\.?$/i.test(service)) continue;
+        counts.set(service, (counts.get(service) ?? 0) + 1);
+      }
     }
     return [...counts.entries()]
       .map(([name, count]) => ({ name, count }))
@@ -188,6 +192,28 @@ export class DirectoryComponent {
 
   initials(name: string) {
     return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+  }
+
+  /** A stable tone (0-5) per person, so each card keeps the same colour between visits. */
+  tone(id: string) {
+    let hash = 0;
+    for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    return hash % 6;
+  }
+
+  /** Display-only tidy-up of member-typed tags: "rental of musical gadgets" -> "Rental of musical gadgets". */
+  offerList(services: string[]) {
+    return services.map((service) => this.tidy(service)).filter((service) => service && !/^etc\.?$/i.test(service));
+  }
+
+  tidy(text: string) {
+    const trimmed = text.trim().replace(/\s+/g, ' ');
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+  }
+
+  /** Skills as one quiet line: "Writer · Pianist · Singer". */
+  skillLine(skills: string[]) {
+    return skills.map((skill) => this.tidy(skill)).filter((skill) => skill && skill.toLowerCase() !== 'etc.').join(' · ');
   }
 
 }

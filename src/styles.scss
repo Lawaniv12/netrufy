@@ -611,6 +611,174 @@ form.search-bar { flex-direction: row; gap: 10px; }
 }
 
 /* ==========================================================================
+   Workspace kit: cards, section headers, avatars, status pills, quiet buttons.
+   Used by Profile, Trust, Messages and Unit admin.
+   ========================================================================== */
+.ws-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+.ws-pad { padding: 24px; }
+@media (max-width: 640px) { .ws-pad { padding: 18px; } }
+.ws-divider { height: 1px; margin: 22px 0; border: 0; background: var(--line); }
+
+.ws-head { display: flex; align-items: flex-start; gap: 14px; }
+.ws-head-text { min-width: 0; flex: 1; }
+.ws-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+.ws-icon[data-tone='amber'] { background: var(--amber-50); color: var(--amber); }
+.ws-icon[data-tone='blue'] { background: var(--blue-50); color: var(--blue); }
+.ws-icon[data-tone='lime'] { background: var(--lime-50); color: #5b7410; }
+.ws-icon[data-tone='dark'] { background: var(--brand); color: var(--lime); }
+.ws-eyebrow { margin: 0; color: var(--subtle); font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.ws-title { margin: 2px 0 0; color: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+.ws-desc { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+.ws-subhead { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--ink); font-size: 14px; font-weight: 700; }
+.ws-count {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ws-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface-soft);
+  text-align: center;
+}
+.ws-empty-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--brand-700);
+  box-shadow: var(--shadow-sm);
+}
+.ws-empty-title { margin: 0; color: var(--ink); font-size: 15px; font-weight: 700; }
+.ws-empty-text { max-width: 380px; margin: 4px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+
+.ws-avatar {
+  position: relative;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-100), var(--brand-50));
+  color: var(--brand-700);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.ws-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ws-avatar[data-tone='1'] { background: linear-gradient(135deg, #dbe6fb, var(--blue-50)); color: var(--blue); }
+.ws-avatar[data-tone='2'] { background: linear-gradient(135deg, #f7e3bf, var(--amber-50)); color: var(--amber); }
+.ws-avatar[data-tone='3'] { background: linear-gradient(135deg, #e9f5b5, var(--lime-50)); color: #5b7410; }
+
+.ws-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.ws-pill[data-status='pending'], .ws-pill[data-status='new'] { border-color: #f3dfb8; background: var(--amber-50); color: var(--amber); }
+.ws-pill[data-status='accepted'], .ws-pill[data-status='approved'], .ws-pill[data-status='active'], .ws-pill[data-status='verified'] { border-color: var(--brand-100); background: var(--brand-50); color: var(--brand-700); }
+.ws-pill[data-status='declined'], .ws-pill[data-status='rejected'] { border-color: #f6d0cc; background: var(--danger-50); color: var(--danger); }
+.ws-pill[data-status='leader'] { border-color: #e6f3b0; background: var(--lime-50); color: #4f6510; }
+
+.tag {
+  display: inline-block;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.tag-amber { border-color: #f4e2c3; background: var(--amber-50); color: var(--amber); }
+.ws-list { margin: 0; padding: 0; list-style: none; }
+.ws-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.ws-row:first-child { border-top: 0; }
+
+/* Quiet buttons. Selectors include `button` and :not(:disabled) so they beat the global button rules. */
+button.ws-btn-quiet, button.ws-btn-quiet:hover:not(:disabled),
+button.ws-btn-danger, button.ws-btn-danger:hover:not(:disabled),
+a.ws-btn-quiet {
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-xs);
+}
+a.ws-btn-quiet { display: inline-flex; align-items: center; gap: 6px; }
+button.ws-btn-quiet:hover:not(:disabled), a.ws-btn-quiet:hover { border-color: #b9c4bd; background: var(--surface-soft); color: var(--brand); }
+button.ws-btn-danger { color: var(--danger); }
+button.ws-btn-danger:hover:not(:disabled) { border-color: #f0b8b2; background: var(--danger-50); color: var(--danger); }
+button.ws-btn-pill { border-radius: 999px; }
+button.ws-btn-sm, button.ws-btn-sm:hover:not(:disabled) { min-height: 34px; padding: 5px 12px; font-size: 12.5px; }
+button.ws-icon-btn, button.ws-icon-btn:hover:not(:disabled) {
+  width: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: none;
+}
+button.ws-icon-btn:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-soft); color: var(--brand); }
+
+.ws-notice { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; }
+.ws-notice-success { border: 1px solid var(--brand-100); background: var(--brand-50); color: var(--brand); }
+.ws-notice-error { border: 1px solid #f6d0cc; background: var(--danger-50); color: var(--danger); }
+.ws-notice-info { border: 1px solid #d7e2f8; background: var(--blue-50); color: #23449c; }
+
+/* ==========================================================================
    Motion
    ========================================================================== */
 @media (prefers-reduced-motion: no-preference) {

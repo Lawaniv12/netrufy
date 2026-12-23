@@ -9,27 +9,32 @@
   [navItems]="navItems"
 >
   @if (status()) {
-    <p role="status" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{{ status() }}</p>
+    <p role="status" class="ws-notice ws-notice-success mb-4"><app-icon name="check-circle" [size]="18" /> {{ status() }}</p>
   }
   @if (error()) {
-    <p role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{{ error() }}</p>
+    <p role="alert" class="ws-notice ws-notice-error mb-4"><app-icon name="info" [size]="18" /> {{ error() }}</p>
   }
 
   @if (inviteUrl()) {
-    <section class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-[0_10px_25px_rgba(15,23,42,0.04)] sm:p-5">
-      <p class="text-sm font-bold text-emerald-900">Applicant approved</p>
-      <p class="mt-1 text-xs text-emerald-800">Copy and send this single-use signup link to the approved member.</p>
-      <input class="mt-3 min-h-11 w-full rounded-lg border border-emerald-200 bg-white px-3 text-xs text-slate-700" [value]="inviteUrl()!" readonly aria-label="Signup invitation link" />
-      <button type="button" class="mt-3 !w-auto" (click)="copyInvite()">Copy signup link</button>
+    <section class="invite-panel mb-6" aria-labelledby="invite-heading">
+      <span class="ws-icon" data-tone="dark"><app-icon name="mail" [size]="20" /></span>
+      <div class="min-w-0 flex-1">
+        <p id="invite-heading" class="text-[15px] font-bold text-[var(--brand)]">Applicant approved</p>
+        <p class="mt-0.5 text-[13px] text-[var(--brand-700)]">Send this single-use sign-up link to the new member.</p>
+        <div class="invite-link-row">
+          <input [value]="inviteUrl()!" readonly aria-label="Sign-up invitation link" />
+          <button type="button" class="ws-btn-pill shrink-0" (click)="copyInvite()"><app-icon name="copy" [size]="15" /> Copy link</button>
+        </div>
+      </div>
     </section>
   }
 
   <div [attr.id]="activeTab() === 'applications' ? 'applications' : 'roster'" class="unit-dashboard-tabs mb-6 scroll-mt-48" role="tablist" aria-label="Unit dashboard views">
-    <button type="button" role="tab" (click)="setActiveTab('applications')" [attr.aria-pressed]="activeTab() === 'applications'" [attr.aria-selected]="activeTab() === 'applications'" class="unit-dashboard-tab" [class.unit-dashboard-tab--active]="activeTab() === 'applications'">
-      <span>Applications</span><span class="unit-dashboard-tab__count">{{ applications().length }}</span>
+    <button type="button" role="tab" (click)="setActiveTab('applications')" [attr.aria-selected]="activeTab() === 'applications'" class="unit-dashboard-tab" [class.unit-dashboard-tab--active]="activeTab() === 'applications'">
+      <span class="inline-flex items-center gap-2"><app-icon name="user-plus" [size]="16" /> Applications</span><span class="unit-dashboard-tab__count">{{ applications().length }}</span>
     </button>
-    <button type="button" role="tab" (click)="setActiveTab('members')" [attr.aria-pressed]="activeTab() === 'members'" [attr.aria-selected]="activeTab() === 'members'" class="unit-dashboard-tab" [class.unit-dashboard-tab--active]="activeTab() === 'members'">
-      <span>Members</span><span class="unit-dashboard-tab__count">{{ members().length }}</span>
+    <button type="button" role="tab" (click)="setActiveTab('members')" [attr.aria-selected]="activeTab() === 'members'" class="unit-dashboard-tab" [class.unit-dashboard-tab--active]="activeTab() === 'members'">
+      <span class="inline-flex items-center gap-2"><app-icon name="users" [size]="16" /> Members</span><span class="unit-dashboard-tab__count">{{ members().length }}</span>
     </button>
   </div>
 
@@ -39,124 +44,113 @@
     }
   </div>
 
-  <div class="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_10px_25px_rgba(15,23,42,0.04)]">
-      <div class="mb-5 flex items-center justify-between gap-3">
-        <div>
-          <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Applicants</p>
-          <h2 class="mt-1 text-xl font-semibold tracking-tight text-slate-900">Review queue</h2>
+  <div class="grid items-start gap-6 xl:grid-cols-[1.5fr_1fr]">
+    <section class="ws-card ws-pad" [attr.aria-labelledby]="'unit-list-heading'">
+      <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div class="ws-head">
+          <span class="ws-icon" [attr.data-tone]="activeTab() === 'applications' ? 'amber' : null"><app-icon [name]="activeTab() === 'applications' ? 'user-plus' : 'users'" [size]="20" /></span>
+          <div class="ws-head-text">
+            <p class="ws-eyebrow">{{ activeTab() === 'applications' ? 'Applicants' : 'Roster' }}</p>
+            <h2 id="unit-list-heading" class="ws-title">{{ activeTab() === 'applications' ? 'Review queue' : 'Unit members' }}</h2>
+          </div>
         </div>
-        <span class="rounded-full bg-[#edf3ef] px-2 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#275b43]">{{ applications().length }} total</span>
+        <span class="ws-pill !normal-case">{{ activeTab() === 'applications' ? applications().length + ' waiting' : members().length + ' members' }}</span>
       </div>
 
       @if (loading()) {
-        <p class="py-8 text-sm text-slate-500">Loading Unit dashboard…</p>
+        <div class="space-y-3" role="status" aria-label="Loading unit dashboard">
+          <div class="skeleton h-12 rounded-full"></div>
+          <div class="skeleton h-24 rounded-2xl"></div>
+        </div>
       } @else {
-        <label class="search-control mb-5 flex min-h-11 max-w-xl items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-[#275b43] focus-within:ring-2 focus-within:ring-[#eaf1e9]">
-          <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-          <input class="!min-h-0 !w-0 !flex-1 !border-0 !bg-transparent !p-0 !text-sm !text-slate-700 !shadow-none focus:!ring-0" type="search" [(ngModel)]="search" [placeholder]="activeTab() === 'applications' ? 'Search applicants by name, email or headline' : 'Search members by name or phone'" aria-label="Search this Unit list" />
+        <label class="unit-search">
+          <app-icon name="search" [size]="17" class="text-[var(--subtle)]" />
+          <input type="search" [(ngModel)]="search" [placeholder]="activeTab() === 'applications' ? 'Search applicants by name, email or headline' : 'Search members by name or phone'" aria-label="Search this Unit list" />
         </label>
 
         @if (activeTab() === 'applications') {
           @if (!filteredApplications.length) {
-            <app-empty-state title="No applicants to review" message="Your queue is clear for now." />
+            <app-empty-state icon="check-circle" [title]="search() ? 'No applicants match your search' : 'No applicants to review'" [message]="search() ? 'Try a different name or email.' : 'You’re all caught up. New applications appear here as they arrive.'" />
           } @else {
             <div class="space-y-4">
               @for (application of filteredApplications; track application.id) {
-                <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <div class="flex flex-col gap-4 md:flex-row">
-                    @if (application.photo_url) {
-                      <img class="h-20 w-20 shrink-0 rounded-full border border-slate-200 object-cover" [src]="application.photo_url" [alt]="'Applicant photo: ' + application.full_name" />
-                    }
+                <article class="applicant-card">
+                  <div class="flex items-start gap-4">
+                    <span class="ws-avatar applicant-avatar">
+                      {{ getUserInitials(application.full_name) }}
+                      @if (application.photo_url) { <img [src]="application.photo_url" [alt]="'Applicant photo: ' + application.full_name" /> }
+                    </span>
                     <div class="min-w-0 flex-1">
-                      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-netrust-green">{{ application.unit_name }}</p>
-                          <h3 class="mt-1 text-lg font-semibold text-slate-900">{{ application.full_name }}</h3>
-                        </div>
-                        <span class="inline-flex w-fit items-center rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">New</span>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-base font-bold tracking-tight text-[var(--ink)]">{{ application.full_name }}</h3>
+                        <span class="ws-pill" data-status="new">New</span>
                       </div>
-
-                      @if (application.headline) {
-                        <p class="mt-2 text-sm text-slate-500">{{ application.headline }}</p>
-                      }
-                      <p class="mt-2 break-all text-xs text-slate-500">{{ application.email }} · {{ application.phone }}</p>
-                      @if (application.bio) {
-                        <p class="mt-3 text-sm leading-6 text-slate-600">{{ application.bio }}</p>
-                      }
-                      @if (application.skills.length) {
-                        <p class="mt-2 text-xs text-slate-500"><span class="font-semibold text-slate-700">Skills:</span> {{ application.skills.join(', ') }}</p>
-                      }
-                      @if (application.services.length) {
-                        <p class="mt-1 text-xs text-slate-500"><span class="font-semibold text-slate-700">Services:</span> {{ application.services.join(', ') }}</p>
-                      }
-                      <div class="mt-4 flex flex-wrap gap-2">
-                        <button type="button" (click)="review(application, 'approve')" [disabled]="processingId() === application.id" class="!w-auto">{{ processingId() === application.id ? 'Working…' : 'Approve & invite' }}</button>
-                        <button type="button" (click)="review(application, 'reject')" [disabled]="processingId() === application.id" class="!w-auto !border-red-700 !bg-white !text-red-800 hover:!bg-red-50">Reject</button>
-                      </div>
+                      <p class="mt-0.5 text-sm text-[var(--ink-2)]">{{ application.headline || 'No headline given' }}</p>
+                      <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+                        <span class="inline-flex items-center gap-1"><app-icon name="layers" [size]="13" /> {{ application.unit_name }}</span>
+                        <span class="inline-flex items-center gap-1 break-all"><app-icon name="mail" [size]="13" /> {{ application.email }}</span>
+                        <span class="inline-flex items-center gap-1"><app-icon name="phone" [size]="13" /> {{ application.phone }}</span>
+                      </p>
                     </div>
+                  </div>
+                  @if (application.bio) {
+                    <p class="mt-4 text-sm leading-relaxed text-[var(--ink-2)]">{{ application.bio }}</p>
+                  }
+                  @if (application.services.length || application.skills.length) {
+                    <div class="mt-3 flex flex-wrap gap-1.5">
+                      @for (service of application.services; track $index) { <span class="tag tag-amber">{{ service }}</span> }
+                      @for (skill of application.skills; track $index) { <span class="tag">{{ skill }}</span> }
+                    </div>
+                  }
+                  <div class="applicant-actions">
+                    <button type="button" class="ws-btn-pill" (click)="review(application, 'approve')" [disabled]="processingId() === application.id"><app-icon name="check" [size]="16" /> {{ processingId() === application.id ? 'Working…' : 'Approve & invite' }}</button>
+                    <button type="button" class="ws-btn-danger" (click)="review(application, 'reject')" [disabled]="processingId() === application.id">Reject</button>
                   </div>
                 </article>
               }
             </div>
           }
           @if (approvedApplications().length) {
-            <section class="mt-8 border-t border-slate-200 pt-6" aria-labelledby="approved-applications-heading">
-              <div class="mb-4">
-                <p class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Completed</p>
-                <h3 id="approved-applications-heading" class="mt-1 text-lg font-semibold tracking-tight text-slate-900">Approved applicants</h3>
-              </div>
-              <div class="divide-y divide-slate-200 border-y border-slate-200">
+            <section class="mt-8 border-t border-[var(--line)] pt-6" aria-labelledby="approved-applications-heading">
+              <h3 id="approved-applications-heading" class="ws-subhead">Approved applicants <span class="ws-count">{{ approvedApplications().length }}</span></h3>
+              <p class="-mt-1 mb-3 text-[13px] text-[var(--muted)]">If someone lost their sign-up link, generate a new one.</p>
+              <ul class="ws-list">
                 @for (application of approvedApplications(); track application.id) {
-                  <div class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="min-w-0">
-                      <p class="truncate text-sm font-semibold text-slate-800">{{ application.full_name }}</p>
-                      <p class="mt-0.5 truncate text-xs text-slate-500">{{ application.email }}<span *ngIf="application.reviewed_at"> · approved {{ application.reviewed_at | date:'mediumDate' }}</span></p>
+                  <li class="ws-row flex-wrap">
+                    <span class="ws-avatar" data-tone="3">{{ getUserInitials(application.full_name) }}</span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-sm font-semibold text-[var(--ink)]">{{ application.full_name }}</p>
+                      <p class="truncate text-xs text-[var(--muted)]">{{ application.email }}@if (application.reviewed_at) { · approved {{ application.reviewed_at | date:'mediumDate' }} }</p>
                     </div>
-                    <button type="button" (click)="reissueInvitation(application)" [disabled]="processingId() === application.id" class="!w-auto !shrink-0 !border-slate-200 !bg-white !text-xs !text-netrust-green hover:!bg-netrust-paper">
-                      {{ processingId() === application.id ? 'Generating…' : 'Get new invite link' }}
+                    <button type="button" class="ws-btn-quiet ws-btn-sm" (click)="reissueInvitation(application)" [disabled]="processingId() === application.id">
+                      <app-icon name="mail" [size]="14" /> {{ processingId() === application.id ? 'Generating…' : 'New invite link' }}
                     </button>
-                  </div>
+                  </li>
                 }
-              </div>
+              </ul>
             </section>
           }
         } @else {
-          <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table class="w-full min-w-[720px] border-collapse text-left text-sm text-slate-700">
-              <thead class="bg-slate-50 text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-500">
-                <tr>
-                  <th class="p-3">Name</th>
-                  <th class="p-3">Unit</th>
-                  <th class="p-3">Access</th>
-                  <th class="p-3">Phone</th>
-                  <th class="p-3">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (member of filteredMembers; track member.profile_id + member.unit_id) {
-                  <tr class="border-t border-slate-200">
-                    <td class="p-3">
-                      <div class="font-semibold text-slate-800">{{ member.full_name }}</div>
-                      @if (member.headline) { <div class="mt-1 text-xs text-slate-500">{{ member.headline }}</div> }
-                    </td>
-                    <td class="p-3">{{ member.unit_name }}</td>
-                    <td class="p-3">
-                      <span class="inline-flex rounded-full px-2 py-1 text-[11px] font-bold uppercase tracking-[0.12em]" [class.bg-emerald-50]="member.unit_role === 'leader'" [class.text-emerald-900]="member.unit_role === 'leader'" [class.bg-slate-100]="member.unit_role !== 'leader'" [class.text-slate-700]="member.unit_role !== 'leader'">
-                        {{ member.unit_role === 'leader' ? 'Leader' : 'Member' }}
-                      </span>
-                    </td>
-                    <td class="p-3">{{ member.phone }}</td>
-                    <td class="p-3">
-                      <button type="button" (click)="deactivateMember(member)" class="!w-auto !border-0 !bg-transparent !px-0 !py-0 !text-xs !text-red-700 !shadow-none hover:!underline">Remove</button>
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="5" class="p-5 text-center text-sm text-slate-500">No members match your search.</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          @if (!filteredMembers.length) {
+            <app-empty-state icon="users" [title]="search() ? 'No members match your search' : 'No members yet'" [message]="search() ? 'Try a different name or phone number.' : 'Approved applicants appear here once they sign up.'" />
+          } @else {
+            <ul class="ws-list roster-list">
+              @for (member of filteredMembers; track member.profile_id + member.unit_id) {
+                <li class="roster-row">
+                  <span class="ws-avatar" [attr.data-tone]="member.unit_role === 'leader' ? '3' : null">{{ getUserInitials(member.full_name) }}</span>
+                  <div class="min-w-0 flex-1">
+                    <p class="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--ink)]">
+                      <span class="truncate">{{ member.full_name }}</span>
+                      @if (member.unit_role === 'leader') { <span class="ws-pill" data-status="leader">Leader</span> }
+                    </p>
+                    <p class="truncate text-xs text-[var(--muted)]">{{ member.headline || 'Member' }} · {{ member.unit_name }}</p>
+                  </div>
+                  <a class="roster-phone" [href]="telLink(member.phone)" [attr.aria-label]="'Call ' + member.full_name"><app-icon name="phone" [size]="14" /> <span>{{ member.phone }}</span></a>
+                  <button type="button" class="ws-icon-btn roster-remove" (click)="deactivateMember(member)" [attr.aria-label]="'Remove ' + member.full_name + ' from ' + member.unit_name" title="Remove from unit"><app-icon name="trash" [size]="15" /></button>
+                </li>
+              }
+            </ul>
+          }
         }
       }
     </section>
